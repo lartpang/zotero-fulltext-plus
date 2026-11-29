@@ -1,6 +1,6 @@
 {
   "name": "zotero-fulltext-plus",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "Fulltext Plus: parallel, cancellable full-text finder and citation-metadata checker for Zotero",
   "license": "AGPL-3.0-or-later",

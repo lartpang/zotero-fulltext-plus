@@ -117,9 +117,14 @@ export function registerMenus() {
     else logError(new Error('Fulltext Plus: menu ' + opts.menuID + ' was rejected by MenuManager'));
   };
   // MenuData.icon (menuManager.js:84-90, :467-476): a 16x16 SVG with fill="context-fill" follows hover and dark
-  // mode, so the settings-sidebar glyph serves for both themes.
+  // mode, so the settings-sidebar glyph serves for both themes in the context menus (XUL popups).
+  // The macOS menu bar is a native menu: it draws the icon without context paint, so a context-fill glyph is
+  // invisible there. The Tools menu therefore gets fixed-colour copies, light and dark (MenuData.darkIcon).
   const { rootURI } = getContext();
   const rootIcon = rootURI ? { icon: rootURI + 'content/icons/pane.svg' } : {};
+  const menubarIcon = rootURI
+    ? { icon: rootURI + 'content/icons/menu-light.svg', darkIcon: rootURI + 'content/icons/menu-dark.svg' }
+    : {};
 
   reg({
     menuID: MENU_ITEM,
@@ -177,7 +182,7 @@ export function registerMenus() {
     menus: [{
       menuType: 'submenu',
       l10nID: 'fulltext-plus-menu-root',
-      ...rootIcon,
+      ...menubarIcon,
       menus: [
         {
           menuType: 'menuitem',
