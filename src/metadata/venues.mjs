@@ -40,6 +40,44 @@ export function aaaiVenueForDoi(doi) {
   return AAAI_DOI_VENUES.find((v) => d.startsWith(v.prefix)) || null;
 }
 
+// ---- ICWSM workshop papers: DOI 10.36190/<year>.<n> (registered with mEDRA) -------------------------------
+// The mEDRA record has no container title (type "book"; the proceedings name sits in "publisher"), so the
+// proceedings title is derived from the year. ICWSM 2007 was the 1st, so ICWSM <year> is the (year-2006)th.
+function ordinal(n) {
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  return `${n}${({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th'}`;
+}
+
+/**
+ * @param {string} doi
+ * @returns {{proceedingsTitle: string, conferenceName: string, publisher: string}|null}
+ */
+export function icwsmWorkshopVenueForDoi(doi) {
+  const m = /^10\.36190\/((?:19|20)\d\d)\.\d+$/i.exec(String(doi || '').trim());
+  if (!m) return null;
+  const year = Number(m[1]);
+  const edition = year - 2006;
+  if (edition < 1) return null;
+  return {
+    proceedingsTitle: `Workshop Proceedings of the ${ordinal(edition)} International AAAI Conference on Web and Social Media`,
+    conferenceName: `ICWSM ${year} Workshops`,
+    publisher: '',
+  };
+}
+
+/**
+ * The workshop name in an arXiv journal_ref such as
+ * "Proceedings of the 2nd Workshop on Misinformation Detection in the Era of LLMs (MisD 2026), 20th International AAAI ...".
+ * Only the clear "<…> Workshop on <name> (<ACRONYM> <year>)" shape is used; anything else returns ''.
+ * @param {string} journalRef
+ */
+export function workshopNameFromJournalRef(journalRef) {
+  const s = String(journalRef || '').replace(/\s+/g, ' ').trim();
+  const m = /((?:\d+(?:st|nd|rd|th) )?(?:International |Joint )?(?:Workshop|Symposium) on [^,()]+?\s*\([A-Za-z][\w&.\-]*\s*'?\d{2,4}\))/i.exec(s);
+  return m ? m[1].trim() : '';
+}
+
 // ---- journals whose title starts with "Proceedings"/"Proc." but which really are journals ------------------
 export const JOURNAL_WHITELIST = Object.freeze([
   /^proceedings of the acm on\b/i,                       // PACM HCI, PACMPL, POMACS, ...

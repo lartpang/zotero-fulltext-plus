@@ -4,7 +4,7 @@
 
 import { Zotero, clock, log, logError, l10n, notify, batches, getHttp, getSchema, getMetadataWriter, openExternalURL } from './env.mjs';
 import { readRawPrefs, getSettings } from './prefs.mjs';
-import { toSnapshot, describeItem } from './snapshot.mjs';
+import { toSnapshot, describeItem, bylineOf } from './snapshot.mjs';
 import { openMetadataReview } from './dialogs.mjs';
 import { libraryWriteState, WRITE_STATE } from './libraryState.mjs';
 import { ITEM_STATUS } from '../core/types.mjs';
@@ -179,7 +179,9 @@ export async function runMetadataCheck(zItems) {
     kind: 'metadata',
     onWindowRegistered: () => batch.windowOpened(),
     onWindowClosed: () => batch.windowClosed(),
-    items: [...snaps.values()].map((s) => ({ key: s.key, itemID: s.itemID, label: describeItem(s), itemType: s.itemType })),
+    items: [...snaps.values()].map((s) => ({
+      key: s.key, itemID: s.itemID, label: describeItem(s), title: String(s.title || ''), byline: bylineOf(s), itemType: s.itemType,
+    })),
     subscribe: (fn) => batch.subscribe(fn),
     cancel: () => batch.cancel(),
     isRunning: () => batch.running,
@@ -235,6 +237,34 @@ export async function runMetadataCheck(zItems) {
       return results;
     },
     openURL: (url) => openExternalURL(url),
+    /** Select the item in the main Zotero window and bring that window to the front. */
+    async revealItem(itemKey) {
+      const snap = snaps.get(itemKey);
+      if (!snap || !snap.itemID) return false;
+      const pane = Zotero.getActiveZoteroPane();
+      if (!pane || typeof pane.selectItem !== 'function') return false;
+      try {
+        await pane.selectItem(snap.itemID);
+      } catch (e) {
+        logError(e);
+        return false;
+      }
+      try {
+        const win = Zotero.getMainWindow();
+        if (win) win.focus();
+      } catch (e) { /* focusing is a convenience */ }
+      return true;
+    },
+    /** Put text on the clipboard (used by the review window's copy actions). */
+    copyText(text) {
+      try {
+        Zotero.Utilities.Internal.copyTextToClipboard(String(text || ''));
+        return true;
+      } catch (e) {
+        logError(e);
+        return false;
+      }
+    },
   });
 
   return batch;

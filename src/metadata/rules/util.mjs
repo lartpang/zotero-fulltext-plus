@@ -268,7 +268,12 @@ export function findPublishedCandidate(item, ev, ctx) {
   }
   const ar = ev && ev.arxivRecord;
   if (ar && ar.doi && !ar.doi.startsWith('10.48550/')) {
-    return { doi: ar.doi, via: 'arxiv-doi', record: null, journalRef: ar.journalRef, verified: true };
+    // Authors fill arXiv's DOI field themselves, often with the publisher's DOI before it is registered
+    // (e.g. ACM proceedings of an upcoming conference). Only trust it once doi.org knows the handle.
+    const exists = ev && ev.candidateDoiExists ? ev.candidateDoiExists[ar.doi] : undefined;
+    // the formal version's own record, when the follow-up round fetched it (see planFollowUp)
+    const record = (ev && ev.publishedRecords && ev.publishedRecords[ar.doi]) || null;
+    return { doi: ar.doi, via: 'arxiv-doi', record, journalRef: ar.journalRef, verified: exists === true, exists };
   }
   const hit = pickTitleHit(item, ev && ev.titleSearch, ctx, {
     minSim: 0.95, yearTol: 2, accept: (r) => PUBLISHED_TYPES.has(r.type),

@@ -27,6 +27,7 @@ export const EVIDENCE_CONSUMERS = Object.freeze({
   'openalex-title': ['missing-doi', 'doi-mismatch', 'missing-venue', 'published-version'],
   'arxiv-api': ['published-version'],
   'candidate-doi-handle': ['missing-doi', 'doi-mismatch', 'published-version'],
+  'candidate-doi-csl': ['published-version'],
 });
 
 export const ARXIV_BATCH = 50;
@@ -64,7 +65,8 @@ function openAlexTitleRequest(item, settings) {
   const params = [
     ['search', str(item.title)],
     ['per-page', '5'],
-    ['select', 'id,doi,title,display_name,type,publication_year,authorships,primary_location'],
+    // locations: the primary location may be an archive copy; the venue can be in another location
+    ['select', 'id,doi,title,display_name,type,publication_year,authorships,primary_location,locations'],
   ];
   // Same rule as the find-full-text OpenAlex source: with an API key only the key is sent, otherwise the mailto
   if (settings && settings.openalexApiKey) params.push(['api_key', settings.openalexApiKey]);
@@ -230,6 +232,24 @@ export function mergeEvidence(evidenceByKey, req, resp /* , deps */) {
       }
       return;
     }
+    case 'candidate-doi-csl': {
+      // the formal version's own record (container title, event); a 200 also proves the DOI resolves
+      const doi = req.meta && req.meta.doi;
+      if (!doi) return;
+      let rec;
+      if (resp.status === 404) rec = null;
+      else if (resp.status === 200) {
+        const body = jsonBody(resp);
+        if (!body || typeof body !== 'object') return;
+        rec = parseCslJson(body);
+      } else return;
+      for (const k of req.itemKeys) {
+        const ev = evidenceFor(evidenceByKey, k);
+        ev.publishedRecords = { ...(ev.publishedRecords || {}), [doi]: rec };
+        if (rec) ev.candidateDoiExists = { ...(ev.candidateDoiExists || {}), [doi]: true };
+      }
+      return;
+    }
     default:
   }
 }
@@ -256,13 +276,27 @@ export function planFollowUp(item, ev, deps) {
     if (hit) candidates.add(hit.record.doi);
   }
   const published = findPublishedCandidate(item, ev, ctx);
-  if (published && published.via === 'title-search') candidates.add(published.doi);
+  if (published && (published.via === 'title-search' || published.via === 'arxiv-doi')) candidates.add(published.doi);
 
   const known = ev.candidateDoiExists || {};
   const out = [];
   for (const doi of candidates) {
     if (Object.prototype.hasOwnProperty.call(known, doi)) continue;
     out.push(handleRequest('candidate-doi-handle', item.key, doi, 'candidate-doi-handle', { doi }));
+  }
+  // A DOI that authors put on arXiv comes without a record: fetch the formal version's own metadata in the
+  // same round, so the suggestion can fill the proceedings / journal title and the conference name.
+  const records = ev.publishedRecords || {};
+  if (published && published.via === 'arxiv-doi' && !Object.prototype.hasOwnProperty.call(records, published.doi)) {
+    out.push({
+      kind: 'candidate-doi-csl',
+      itemKeys: [item.key],
+      meta: { doi: published.doi },
+      request: {
+        method: 'GET', url: `https://doi.org/${encodeDoi(published.doi)}`,
+        headers: { Accept: 'application/vnd.citationstyles.csl+json' }, responseType: 'json', purpose: 'candidate-doi-csl',
+      },
+    });
   }
   return out;
 }

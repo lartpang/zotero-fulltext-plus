@@ -471,6 +471,8 @@ export const PREF_DEFAULTS = Object.freeze({
  * @property {boolean|null} [doiExists]         doi.org handle API result for the item's current DOI
  * @property {BibRecord[]} [titleSearch]        Crossref + OpenAlex title search hits
  * @property {Object<string, boolean>} [candidateDoiExists]  DOI -> handle check, for DOIs proposed by rules
+ * @property {Object<string, BibRecord|null>} [publishedRecords]  DOI -> the formal version's own record (CSL), for
+ *           a published DOI taken from the arXiv record; null = doi.org answered 404
  * @property {BibRecord|null} [arxivRecord]     arXiv API record (doi / journal_ref of published version)
  */
 

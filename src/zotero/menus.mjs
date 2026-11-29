@@ -4,7 +4,7 @@
 // Context objects expose `items` (item menu) and `collectionTreeRows` (collection menu); the removed
 // single-row accessor of Zotero 10 is never touched. Zotero removes registered menus when the plugin shuts down.
 
-import { Zotero, logError, notify, batches } from './env.mjs';
+import { Zotero, logError, notify, batches, getContext } from './env.mjs';
 import { runFind } from './findRunner.mjs';
 import { runMetadataCheck } from './metadataRunner.mjs';
 import { runFolderMatch, collectScopeItems } from './folderRunner.mjs';
@@ -116,6 +116,10 @@ export function registerMenus() {
     if (id) ids.push(id);
     else logError(new Error('Fulltext Plus: menu ' + opts.menuID + ' was rejected by MenuManager'));
   };
+  // MenuData.icon (menuManager.js:84-90, :467-476): a 16x16 SVG with fill="context-fill" follows hover and dark
+  // mode, so the settings-sidebar glyph serves for both themes.
+  const { rootURI } = getContext();
+  const rootIcon = rootURI ? { icon: rootURI + 'content/icons/pane.svg' } : {};
 
   reg({
     menuID: MENU_ITEM,
@@ -123,6 +127,7 @@ export function registerMenus() {
     menus: [{
       menuType: 'submenu',
       l10nID: 'fulltext-plus-menu-root',
+      ...rootIcon,
       onShowing: (event, context) => context.setVisible(regularItems(context).length > 0),
       menus: [
         {
@@ -150,6 +155,7 @@ export function registerMenus() {
     menus: [{
       menuType: 'submenu',
       l10nID: 'fulltext-plus-menu-root',
+      ...rootIcon,
       onShowing: (event, context) => context.setVisible(!!selectedCollection(context)),
       // Each action comes in two scopes: this collection only, and this collection with all nested
       // subcollections. The second entry is shown only when the collection has subcollections.
@@ -171,6 +177,7 @@ export function registerMenus() {
     menus: [{
       menuType: 'submenu',
       l10nID: 'fulltext-plus-menu-root',
+      ...rootIcon,
       menus: [
         {
           menuType: 'menuitem',

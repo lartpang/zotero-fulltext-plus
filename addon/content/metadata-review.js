@@ -40,6 +40,7 @@ var FTPReview = {
 			'fulltext-plus-review-evidence', 'fulltext-plus-review-no-diff',
 			'fulltext-plus-review-state-partial', 'fulltext-plus-review-state-skipped',
 			'fulltext-plus-review-read-only-library', 'fulltext-plus-review-read-only-tag',
+			'fulltext-plus-review-reveal-tip', 'fulltext-plus-review-copy',
 		]);
 		let values = await document.l10n.formatValues(ids.map(id => ({ id })));
 		ids.forEach((id, i) => {
@@ -63,6 +64,7 @@ var FTPReview = {
 		});
 		document.getElementById('ftp-apply').addEventListener('click', () => this.apply());
 		document.getElementById('ftp-close').addEventListener('click', () => window.close());
+		if (typeof window.addEventListener === 'function') window.addEventListener('keydown', ev => this.onKeyDown(ev));
 
 		this.render();
 		this.unsubscribe = this.io.subscribe(snap => {
@@ -112,15 +114,73 @@ var FTPReview = {
 		for (let item of this.io.items) {
 			let list = byItem.get(item.key);
 			if (!list) continue;
-			let group = this.el('tr', undefined, 'ftp-group');
-			let td = this.el('td', item.label);
-			td.colSpan = 4;
-			group.appendChild(td);
-			tbody.appendChild(group);
+			tbody.appendChild(this.groupRow(item));
 			for (let sg of list) tbody.appendChild(this.suggestionRow(sg));
 		}
 		this.renderDetail();
 		this.updateSummary();
+	},
+
+	/**
+	 * Header row of one item: the title first (truncated with an ellipsis), then "— author (year)".
+	 * Hovering shows the full title; clicking selects the item in the main Zotero window.
+	 */
+	groupRow(item) {
+		let group = this.el('tr', undefined, 'ftp-group');
+		let td = this.el('td');
+		td.colSpan = 4;
+		let line = this.el('div', undefined, 'ftp-group-line');
+		let title = item.title || item.label || '';
+		line.appendChild(this.el('span', title, 'ftp-group-title'));
+		if (item.byline) line.appendChild(this.el('span', ' — ' + item.byline, 'ftp-group-byline'));
+		td.appendChild(line);
+		td.title = [title, item.byline, this.str['fulltext-plus-review-reveal-tip']].filter(Boolean).join('\n');
+		group.appendChild(td);
+		if (this.io.revealItem) {
+			group.dataset.reveal = 'true';
+			group.addEventListener('click', () => {
+				Promise.resolve(this.io.revealItem(item.key)).catch(() => {});
+			});
+		}
+		return group;
+	},
+
+	/** Plain-text version of the detail panel, for the "Copy" button. */
+	detailText(sg) {
+		let lines = [sg.summary, sg.message];
+		let rows = [];
+		try {
+			rows = this.io.getDiff(sg.id) || [];
+		}
+		catch (e) {
+			rows = [];
+		}
+		if (rows.length) {
+			lines.push('');
+			lines.push([this.str['fulltext-plus-review-diff-field'], this.str['fulltext-plus-review-diff-current'],
+				this.str['fulltext-plus-review-diff-suggested']].join('\t'));
+			for (let r of rows) {
+				let label = r.kind === 'type' ? this.str['fulltext-plus-review-diff-type']
+					: r.kind === 'extra' ? this.str['fulltext-plus-review-diff-extra'] : r.field;
+				lines.push([label, r.before, r.after].map(v => String(v === null || v === undefined ? '' : v).replace(/[\t\r\n]+/g, ' ')).join('\t'));
+			}
+		}
+		if (sg.evidence && sg.evidence.length) {
+			lines.push('');
+			lines.push(this.str['fulltext-plus-review-evidence']);
+			for (let ev of sg.evidence) lines.push(ev.source + ': ' + ev.note + (ev.url ? ' ' + ev.url : ''));
+		}
+		return lines.join('\n');
+	},
+
+	/** Accel+C copies the text selected in the window (the detail panel is selectable). */
+	onKeyDown(ev) {
+		let accel = /Mac/i.test(navigator.platform) ? ev.metaKey : ev.ctrlKey;
+		if (!accel || String(ev.key).toLowerCase() !== 'c') return;
+		let sel = window.getSelection ? String(window.getSelection()) : '';
+		if (!sel || !this.io.copyText) return;
+		this.io.copyText(sel);
+		ev.preventDefault();
 	},
 
 	suggestionRow(sg) {
@@ -187,7 +247,14 @@ var FTPReview = {
 		box.replaceChildren();
 		let sg = this.suggestions.find(s => s.id === this.selectedID);
 		if (!sg) return;
-		box.appendChild(this.el('h3', sg.summary));
+		let head = this.el('div', undefined, 'ftp-detail-head');
+		head.appendChild(this.el('h3', sg.summary));
+		if (this.io.copyText) {
+			let copy = this.el('button', this.str['fulltext-plus-review-copy'], 'ftp-detail-copy');
+			copy.addEventListener('click', () => this.io.copyText(this.detailText(sg)));
+			head.appendChild(copy);
+		}
+		box.appendChild(head);
 		box.appendChild(this.el('div', sg.message));
 		if (sg.readOnly) {
 			box.appendChild(this.el('div', this.str['fulltext-plus-review-read-only-library'], 'ftp-state-skipped'));

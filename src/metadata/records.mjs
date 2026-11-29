@@ -137,14 +137,33 @@ export function parseCrossrefWorks(json) {
 // OpenAlex
 // ---------------------------------------------------------------------------
 
+// OpenAlex source types that name where a work was published. 'repository' (institutional or subject
+// archives such as IRIS UniTo or arXiv), 'metadata', 'ebook platform' and 'other' only say where a copy
+// is held, so they must never become the container title.
+const VENUE_SOURCE_TYPES = new Set(['journal', 'conference', 'book series']);
+
+function sourceOf(loc) {
+  return loc && typeof loc === 'object' && loc.source && typeof loc.source === 'object' ? loc.source : null;
+}
+
+/** The location whose source is a publication venue: the primary location first, then the others in order. */
+function venueLocation(w) {
+  const locs = [w.primary_location, ...(Array.isArray(w.locations) ? w.locations : [])];
+  for (const loc of locs) {
+    const src = sourceOf(loc);
+    if (src && VENUE_SOURCE_TYPES.has(text(src.type)) && text(src.display_name)) return loc;
+  }
+  return null;
+}
+
 function openAlexType(w) {
   const t = text(w.type);
-  const src = w.primary_location && w.primary_location.source;
-  const srcType = src ? text(src.type) : '';
+  const venue = sourceOf(venueLocation(w));
+  const srcType = venue ? text(venue.type) : text((sourceOf(w.primary_location) || {}).type);
   switch (t) {
     case 'article':
       if (srcType === 'conference') return 'paper-conference';
-      if (srcType === 'repository') return 'article';
+      if (!venue) return 'article';
       return 'article-journal';
     case 'preprint': return 'article';
     case 'book': return 'book';
@@ -161,7 +180,8 @@ function openAlexType(w) {
 export function parseOpenAlexWork(json) {
   const w = json && typeof json === 'object' ? json : {};
   const loc = w.primary_location && typeof w.primary_location === 'object' ? w.primary_location : null;
-  const src = loc && loc.source && typeof loc.source === 'object' ? loc.source : null;
+  const src = sourceOf(loc);
+  const venue = sourceOf(venueLocation(w));
   const authorships = Array.isArray(w.authorships) ? w.authorships : [];
   /** @type {BibRecord} */
   const rec = {
@@ -169,9 +189,10 @@ export function parseOpenAlexWork(json) {
     doi: normalizeDoi(w.doi),
     title: text(w.title || w.display_name),
     type: openAlexType(w),
-    containerTitle: src ? text(src.display_name) : '',
+    // only a real venue (journal / conference / book series) counts as the container; an archive copy does not
+    containerTitle: venue ? text(venue.display_name) : '',
     eventName: '',
-    publisher: src ? text(src.host_organization_name) : '',
+    publisher: venue ? text(venue.host_organization_name) : '',
     year: Number.isFinite(Number(w.publication_year)) && Number(w.publication_year) > 0 ? Number(w.publication_year) : null,
     authorsLast: authorships.map((a) => lastWord(a && a.author && a.author.display_name)).filter(Boolean),
     url: loc ? text(loc.landing_page_url) : '',

@@ -74,6 +74,12 @@
 }
 .ftp-detail:empty { display: none; }
 .ftp-detail h3 { margin: 0 0 4px; font-size: 1em; }
+/* the detail panel is for reading and copying: let the text be selected */
+.ftp-detail, .ftp-detail * { -moz-user-select: text; user-select: text; cursor: text; }
+.ftp-detail button { cursor: pointer; }
+.ftp-detail-head { display: flex; align-items: baseline; gap: 8px; }
+.ftp-detail-head h3 { flex: 1 1 auto; }
+.ftp-detail-copy { flex: 0 0 auto; -moz-user-select: none; user-select: none; }
 .ftp-detail table { width: 100%; border-collapse: collapse; }
 .ftp-detail td, .ftp-detail th { padding: 2px 6px; text-align: start; vertical-align: top; }
 .ftp-detail .ftp-url { font-family: monospace; word-break: break-all; }
@@ -101,7 +107,11 @@
 .ftp-diff .ftp-before { color: var(--ftp-bad); }
 .ftp-diff .ftp-after { color: var(--ftp-ok); }
 .ftp-diff tr[data-kind="type"] td:first-child, .ftp-diff tr[data-kind="extra"] td:first-child { font-style: italic; }
-.ftp-group td { background: color-mix(in srgb, currentColor 6%, transparent); font-weight: 600; }
+.ftp-group td { background: color-mix(in srgb, currentColor 6%, transparent); font-weight: 600; max-width: 0; }
+.ftp-group-line { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ftp-group-byline { font-weight: normal; color: var(--ftp-muted); }
+.ftp-group[data-reveal="true"] { cursor: pointer; }
+.ftp-group[data-reveal="true"]:hover .ftp-group-title { text-decoration: underline; }
 
 .ftp-result-box { border: 1px solid var(--ftp-border); border-radius: 4px; padding: 6px 10px; }
 .ftp-result-box:empty { display: none; }

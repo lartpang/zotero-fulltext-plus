@@ -41,10 +41,18 @@ export function toSnapshot(item, { Zotero }) {
   return json;
 }
 
-/** Short label for result lists: "First author (year) - title". */
-export function describeItem(snap) {
+/** "First author (year)" of an item, or '' when neither is known. */
+export function bylineOf(snap) {
   const first = (snap.creators && snap.creators[0]) || null;
   const who = first ? (first.lastName || first.name || '') : '';
   const year = (/\b(1[5-9]|20)\d{2}\b/.exec(snap.date || '') || [''])[0];
-  return [who, year && '(' + year + ')', snap.title].filter(Boolean).join(' ');
+  return [who, year && '(' + year + ')'].filter(Boolean).join(' ');
+}
+
+/** Short label for result lists: the title first, then "— First author (year)". */
+export function describeItem(snap) {
+  const title = String(snap.title || '').trim();
+  const by = bylineOf(snap);
+  if (!title) return by;
+  return by ? `${title} — ${by}` : title;
 }

@@ -337,8 +337,6 @@ var FTPBatch = {
 				await this.messageText(r), r.manualLinks.join(' '),
 			].map(clean).join('\t'));
 		}
-		let helper = Components.classes['@mozilla.org/widget/clipboardhelper;1']
-			.getService(Components.interfaces.nsIClipboardHelper);
-		helper.copyString(lines.join('\n'));
+		Zotero.Utilities.Internal.copyTextToClipboard(lines.join('\n'));
 	},
 };

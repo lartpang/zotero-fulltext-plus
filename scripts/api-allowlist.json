@@ -75,6 +75,11 @@
       "src": "app:chrome/content/zotero/xpcom/zotero.js:238"
     },
     {
+      "api": "ZoteroPane.selectItem",
+      "src": "app:chrome/content/zotero/zoteroPane.js:3427 (-> selectItems :3435)",
+      "note": "citation review window: clicking an item shows it in the main window"
+    },
+    {
       "api": "ZoteroPane.getSelectedItems",
       "src": "app:chrome/content/zotero/zoteroPane.js:3554"
     },
@@ -229,6 +234,11 @@
     {
       "api": "Zotero.ProgressWindow",
       "src": "app:chrome/content/zotero/xpcom/progressWindow.js:103"
+    },
+    {
+      "api": "Zotero.Utilities.Internal.copyTextToClipboard",
+      "src": "app:chrome/content/zotero/xpcom/utilities_internal.js:160",
+      "note": "copy text from the plugin windows (citation review details, copy-as-TSV)"
     },
     {
       "api": "Zotero.Utilities.Internal.openPreferences",
