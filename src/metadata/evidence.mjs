@@ -3,6 +3,7 @@
 // W3 executes them through the HttpAdapter.
 
 import { getExtraValue } from './extra.mjs';
+import { userAgentFor } from '../core/settings.mjs';
 import {
   parseCslJson, parseCrossrefWorks, parseOpenAlexSearch, parseArxivAtom, parseDoiHandle,
 } from './records.mjs';
@@ -51,12 +52,13 @@ function crossrefTitleRequest(item, settings) {
     ['rows', '5'],
     ['select', 'DOI,title,type,container-title,event,published,author,ISBN,publisher'],
   ];
-  if (settings && settings.contactEmail) params.push(['mailto', settings.contactEmail]);
   return {
     kind: 'crossref-title',
     itemKeys: [item.key],
     request: {
       method: 'GET', url: query('https://api.crossref.org/works', params), responseType: 'json', purpose: 'crossref-title',
+      // polite pool: the contact address goes into the User-Agent, not into the URL (Zotero logs request URLs)
+      headers: { 'User-Agent': userAgentFor(settings) },
     },
   };
 }
@@ -68,13 +70,17 @@ function openAlexTitleRequest(item, settings) {
     // locations: the primary location may be an archive copy; the venue can be in another location
     ['select', 'id,doi,title,display_name,type,publication_year,authorships,primary_location,locations'],
   ];
-  // Same rule as the find-full-text OpenAlex source: with an API key only the key is sent, otherwise the mailto
-  if (settings && settings.openalexApiKey) params.push(['api_key', settings.openalexApiKey]);
-  else if (settings && settings.contactEmail) params.push(['mailto', settings.contactEmail]);
+  // Same rule as the find-full-text OpenAlex source: with an API key only the key is sent (in the URL, where Zotero's
+  // own log strips it); otherwise the contact address goes into the polite-pool User-Agent, never into the URL
+  const hasKey = !!(settings && settings.openalexApiKey);
+  if (hasKey) params.push(['api_key', settings.openalexApiKey]);
   return {
     kind: 'openalex-title',
     itemKeys: [item.key],
-    request: { method: 'GET', url: query('https://api.openalex.org/works', params), responseType: 'json', purpose: 'openalex-title' },
+    request: {
+      method: 'GET', url: query('https://api.openalex.org/works', params), responseType: 'json', purpose: 'openalex-title',
+      headers: { 'User-Agent': userAgentFor(settings, !hasKey) },
+    },
   };
 }
 

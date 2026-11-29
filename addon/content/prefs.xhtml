@@ -99,8 +99,15 @@
 
 	<groupbox id="ftp-pref-metadata" aria-labelledby="ftp-pref-metadata-h">
 		<label><html:h2 id="ftp-pref-metadata-h" data-l10n-id="fulltext-plus-pref-metadata-title"/></label>
-		<checkbox data-l10n-id="fulltext-plus-pref-online-lookup"
-			preference="extensions.fulltext-plus.metadata.onlineLookup" native="true"/>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-network-mode" data-l10n-id="fulltext-plus-pref-network-mode"/>
+			<html:select id="ftp-network-mode" preference="extensions.fulltext-plus.metadata.networkMode">
+				<html:option value="ask" data-l10n-id="fulltext-plus-pref-network-mode-ask"/>
+				<html:option value="online" data-l10n-id="fulltext-plus-pref-network-mode-online"/>
+				<html:option value="offline" data-l10n-id="fulltext-plus-pref-network-mode-offline"/>
+			</html:select>
+		</html:div>
+		<html:p class="ftp-pref-note" data-l10n-id="fulltext-plus-pref-network-desc"/>
 		<html:p class="ftp-pref-note" data-l10n-id="fulltext-plus-pref-rules-desc"/>
 		<html:div id="ftp-rule-list" class="ftp-rule-list"/>
 	</groupbox>
@@ -149,5 +156,6 @@
 		<label><html:h2 id="ftp-pref-debug-h" data-l10n-id="fulltext-plus-pref-debug-title"/></label>
 		<checkbox data-l10n-id="fulltext-plus-pref-debug-log"
 			preference="extensions.fulltext-plus.debugLog" native="true"/>
+		<html:p class="ftp-pref-note" data-l10n-id="fulltext-plus-pref-debug-note"/>
 	</groupbox>
 </vbox>

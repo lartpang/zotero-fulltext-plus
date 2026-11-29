@@ -3,11 +3,12 @@
 // applied after the user ticks them; every write is one undoable save (metadataWriter.mjs).
 
 import { Zotero, clock, log, logError, l10n, notify, batches, getHttp, getSchema, getMetadataWriter, openExternalURL } from './env.mjs';
-import { readRawPrefs, getSettings } from './prefs.mjs';
+import { readRawPrefs, writeRawPrefs, clearLegacyOnlineLookup, getSettings } from './prefs.mjs';
 import { toSnapshot, describeItem, bylineOf } from './snapshot.mjs';
 import { openMetadataReview } from './dialogs.mjs';
 import { libraryWriteState, WRITE_STATE } from './libraryState.mjs';
 import { ITEM_STATUS } from '../core/types.mjs';
+import { resolveNetworkMode } from '../core/settings.mjs';
 import * as textLib from '../core/text.mjs';
 import * as idsLib from '../core/ids.mjs';
 import { createCancelController } from '../core/cancel.mjs';
@@ -35,7 +36,8 @@ export async function runMetadataCheck(zItems) {
 
   const raw = await readRawPrefs();
   const settings = await getSettings('missing-only');
-  const online = !!raw['metadata.onlineLookup'];
+  // 'ask': the window shows what an online check sends and to whom, and nothing is requested until the user picks
+  const networkMode = resolveNetworkMode(raw);
   const disabledRules = parseJSONArray(raw['metadata.disabledRulesJSON']);
   const schema = getSchema();
   const writer = getMetadataWriter();
@@ -51,7 +53,24 @@ export async function runMetadataCheck(zItems) {
     rows: [...snaps.values()].map((s) => ({ key: s.key, itemID: s.itemID, title: describeItem(s) })),
   });
   const controller = createCancelController();
-  batch.setCancelHandler(() => controller.abort());
+
+  // The network decision: 'online' | 'offline'. With a stored choice it is made already; in 'ask' mode it is made by
+  // io.start() from the review window. Cancelling (or closing the window) before a choice means "offline": the check
+  // goes on without any request.
+  let chosen = networkMode === 'ask' ? null : networkMode;
+  let decide;
+  const decision = new Promise((resolve) => { decide = resolve; });
+  if (chosen) decide(chosen);
+  const chooseNetwork = (mode) => {
+    if (chosen) return false;
+    chosen = mode;
+    decide(mode);
+    return true;
+  };
+  batch.setCancelHandler(() => {
+    controller.abort();
+    chooseNetwork('offline');
+  });
 
   const evidenceByKey = new Map();
   const byId = new Map();
@@ -128,6 +147,8 @@ export async function runMetadataCheck(zItems) {
   (async () => {
     let suggestions = [];
     try {
+      // Nothing is requested before the decision exists; 'offline' (or a cancel before the choice) sends nothing at all
+      const online = (await decision) === 'online' && !controller.signal.aborted;
       if (online) {
         const list = [...snaps.values()];
         await executeRequests(planEvidence(list, { settings, deps, disabledRules }), 'fulltext-plus-phase-evidence');
@@ -185,6 +206,34 @@ export async function runMetadataCheck(zItems) {
     subscribe: (fn) => batch.subscribe(fn),
     cancel: () => batch.cancel(),
     isRunning: () => batch.running,
+    // 'ask' | 'online' | 'offline' as stored in the preferences when the window opened ('online'/'offline' = a stored choice)
+    networkMode,
+    /**
+     * The user's choice in 'ask' mode. Evidence gathering (or the offline-only evaluation) starts now; before this call
+     * no request has been made. With `remember` the choice is written back to the preference 'metadata.networkMode'.
+     * @param {'online'|'offline'} mode
+     * @param {boolean} [remember]
+     * @returns {boolean} false when a mode was already chosen or `mode` is invalid
+     */
+    start(mode, remember) {
+      if (mode !== 'online' && mode !== 'offline') return false;
+      if (!chooseNetwork(mode)) return false;
+      if (remember) {
+        try { writeRawPrefs({ 'metadata.networkMode': mode }); } catch (e) { logError(e); }
+      }
+      return true;
+    },
+    /** "Ask me each time again": sets the preference back to 'ask' (this run keeps the mode it has). */
+    forgetNetworkChoice() {
+      try {
+        writeRawPrefs({ 'metadata.networkMode': 'ask' });
+        clearLegacyOnlineLookup(); // an old "off" value would otherwise keep reading as 'offline'
+        return true;
+      } catch (e) {
+        logError(e);
+        return false;
+      }
+    },
     subscribeResult(fn) {
       resultListeners.add(fn);
       if (result) fn(result);

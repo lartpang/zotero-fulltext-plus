@@ -3,6 +3,7 @@
 import { SOURCE_ID, VERSION } from '../types.mjs';
 import { extractAclId, makeCandidate } from '../ids.mjs';
 import { titleSimilarity } from '../text.mjs';
+import { userAgentFor } from '../settings.mjs';
 
 const ACL_VENUE = /\b(?:ACL|EMNLP|NAACL|EACL|AACL|COLING|LREC|SemEval|WOAH|TRAC|Findings|Workshop|CoNLL|CLiC-it|Anthology)\b|Association for Computational Linguistics|Computational Linguistics/i;
 
@@ -23,12 +24,13 @@ export const aclTitleSource = {
     const title = String(item.title || '').trim();
     if (ids.aclId || !title || !looksLikeAclItem(item)) return {};
     const q = encodeURIComponent(title);
-    const mailto = settings.contactEmail ? `&mailto=${encodeURIComponent(settings.contactEmail)}` : '';
     return {
       requests: [
         {
           method: 'GET',
-          url: `https://api.crossref.org/works?query.bibliographic=${q}&filter=prefix:10.18653&rows=5&select=DOI,title,author,issued${mailto}`,
+          url: `https://api.crossref.org/works?query.bibliographic=${q}&filter=prefix:10.18653&rows=5&select=DOI,title,author,issued`,
+          // the contact address goes into the polite-pool User-Agent, not into the URL (Zotero logs request URLs)
+          headers: { 'User-Agent': userAgentFor(settings) },
           responseType: 'json',
           purpose: 'acl-title-crossref',
         },

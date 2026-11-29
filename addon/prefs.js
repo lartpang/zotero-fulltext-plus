@@ -17,7 +17,7 @@ pref("extensions.fulltext-plus.allowUnverifiedImport", false);
 pref("extensions.fulltext-plus.attachmentTitle", "Full Text PDF");
 pref("extensions.fulltext-plus.contactEmail", "");
 pref("extensions.fulltext-plus.openalexApiKey", "");
-pref("extensions.fulltext-plus.metadata.onlineLookup", true);
+pref("extensions.fulltext-plus.metadata.networkMode", "ask");
 pref("extensions.fulltext-plus.metadata.disabledRulesJSON", "[]");
 pref("extensions.fulltext-plus.folder.lastDir", "");
 pref("extensions.fulltext-plus.folder.recursive", false);

@@ -75,6 +75,35 @@ function str(v, dflt) {
 }
 
 /**
+ * User-Agent for the requests to services that offer a "polite pool" through the contact address (Crossref,
+ * OpenAlex): `Fulltext-Plus/<version> (mailto:<address>)`. The address travels in this header, not in the URL,
+ * because Zotero writes request URLs to its debug output. Without an address (or when `withEmail` is false, e.g.
+ * OpenAlex with an API key) the header is only `Fulltext-Plus/<version>`; without a known version just `Fulltext-Plus`.
+ * @param {{ pluginVersion?: string, contactEmail?: string }} settings
+ * @param {boolean} [withEmail]
+ * @returns {string}
+ */
+export function userAgentFor(settings, withEmail = true) {
+  const s = settings || {};
+  const base = s.pluginVersion ? `Fulltext-Plus/${s.pluginVersion}` : 'Fulltext-Plus';
+  return withEmail && s.contactEmail ? `${base} (mailto:${s.contactEmail})` : base;
+}
+
+/**
+ * What a citation-metadata check does about the network: 'ask' (the review window asks first), 'online' or 'offline'.
+ * `metadata.networkMode` decides; the old boolean `metadata.onlineLookup` is only consulted while the new
+ * preference is still 'ask': a user who had switched online lookup off (false, the default being true) means 'offline'.
+ * @param {Object<string, any>} raw preference values keyed like PREF_DEFAULTS
+ * @returns {'ask'|'online'|'offline'}
+ */
+export function resolveNetworkMode(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const mode = r['metadata.networkMode'];
+  if (mode === 'online' || mode === 'offline') return mode;
+  return r['metadata.onlineLookup'] === false ? 'offline' : 'ask';
+}
+
+/**
  * @param {Object<string, any>} raw  preference values keyed like PREF_DEFAULTS (no prefix)
  * @param {{ mode?: 'missing-only'|'replace-with-official' }} [opts]
  * @returns {import('./types.mjs').FindSettings}
@@ -87,7 +116,9 @@ export function normalizeSettings(raw, opts) {
   if (reject > accept) reject = accept;
   const email = str(r.contactEmail, '');
   const mode = opts && opts.mode === 'replace-with-official' ? 'replace-with-official' : 'missing-only';
+  const version = str(r.pluginVersion, '');
   return {
+    pluginVersion: /^[0-9A-Za-z][0-9A-Za-z._+-]{0,31}$/.test(version) ? version : '',
     sources: normalizeSources(r.sourcesJSON !== undefined ? r.sourcesJSON : D.sourcesJSON),
     useNativeTranslators: toBool(r.useNativeTranslators, D.useNativeTranslators),
     maxConcurrentItems: toInt(r.maxConcurrentItems, D.maxConcurrentItems, 1, MAX_CONCURRENCY),

@@ -59,7 +59,7 @@ export function isDebug() {
   }
 }
 
-/** Debug log. Off unless the debugLog preference is set; URLs and e-mail addresses are redacted. */
+/** Debug log. Off unless the debugLog preference is set; URLs are cut down to their host and e-mail addresses are masked. */
 export function log(msg) {
   if (!Zotero || !isDebug()) return;
   try {
@@ -67,9 +67,19 @@ export function log(msg) {
   } catch (e) { /* logging must never break a run */ }
 }
 
+/** Zotero.logError with the same redaction: an error text that holds a URL or an e-mail address is masked first. */
 export function logError(e) {
   try {
-    Zotero.logError(e);
+    let err = e;
+    if (e && typeof e.message === 'string') {
+      const message = redactURL(e.message);
+      if (message !== e.message) {
+        err = new Error(message);
+        err.name = e.name || 'Error';
+        err.stack = redactURL(String(e.stack || ''));
+      }
+    }
+    Zotero.logError(err);
   } catch (err) { /* ignore */ }
 }
 

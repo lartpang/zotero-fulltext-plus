@@ -197,7 +197,9 @@ export const PREF_DEFAULTS = Object.freeze({
   'attachmentTitle': 'Full Text PDF',
   'contactEmail': '',
   'openalexApiKey': '',
-  'metadata.onlineLookup': true,
+  // 'ask' | 'online' | 'offline': what a citation-metadata check does about the network. (The former boolean
+  // 'metadata.onlineLookup' is no longer declared; prefs.mjs still reads an explicit `false` of it, see resolveNetworkMode.)
+  'metadata.networkMode': 'ask',
   'metadata.disabledRulesJSON': '[]',
   'folder.lastDir': '',
   'folder.recursive': false,
@@ -380,6 +382,7 @@ export const PREF_DEFAULTS = Object.freeze({
  * @property {'missing-only'|'replace-with-official'} mode
  * @property {string} contactEmail        '' = not configured (Unpaywall disabled, no mailto)
  * @property {string} openalexApiKey      '' = not configured
+ * @property {string} pluginVersion       '' = unknown; only used for the User-Agent of requests to Crossref / OpenAlex
  */
 
 /**

@@ -2,19 +2,41 @@
 // canceller wired to the CancelSignal, so an aborted item really stops its in-flight XHRs.
 // Source: app:chrome/content/zotero/xpcom/http.js (request :222, timeout :417-423, canceller :426-434).
 //
-// This module only imports src/core/types.mjs and receives `Zotero` by injection, so it is unit-tested
+// This module only imports src/core/* and receives `Zotero` by injection, so it is unit-tested
 // in Node with a fake Zotero.HTTP.
 
 import { FtpError, ERROR_CODE } from '../core/types.mjs';
+import { redactURL } from '../core/redact.mjs';
+import { hostOf } from '../core/ids.mjs';
 
 const DEFAULT_TIMEOUT_MS = 20000;
 
-/** Remove e-mail addresses and API keys from a URL or message before it reaches the debug log. */
-export function redactURL(s) {
-  if (typeof s !== 'string') return s;
-  return s
-    .replace(/([?&](?:email|mailto|api_key|apikey|key|token)=)[^&#\s]*/gi, '$1***')
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g, '***@***');
+// The plugin's own log lines carry only "scheme://host" of a URL (core/redact.mjs). Zotero's own HTTP layer writes
+// the full request URL to the debug output (http.js:236-260); that part is outside this module.
+export { redactURL };
+
+// Public metadata APIs never need a login, so their requests go out without Zotero's cookie jar
+// (Zotero.HTTP.request option `anon`, http.js:276-283). Decided here, by host (and path / Accept header for
+// doi.org), not by each source: a new source or evidence request cannot forget it, and publisher landing pages
+// and PDF downloads (which may need an institutional login cookie) cannot match by accident.
+const ANON_API_HOSTS = new Set([
+  'api.crossref.org', 'api.openalex.org', 'api.unpaywall.org', 'export.arxiv.org', 'dblp.org',
+]);
+
+/**
+ * @param {{ url: string, headers?: Object<string,string> }} req
+ * @returns {boolean} true for the public API requests that must not carry cookies
+ */
+export function isAnonymousRequest(req) {
+  const host = hostOf(req.url);
+  if (ANON_API_HOSTS.has(host)) return true;
+  if (host !== 'doi.org') return false;
+  let path = '';
+  try { path = new URL(String(req.url).trim()).pathname; } catch (e) { return false; }
+  if (path.startsWith('/api/handles/')) return true;
+  // content negotiation for the DOI record (CSL-JSON); a plain doi.org link is a landing-page redirect
+  const accept = Object.entries(req.headers || {}).find(([k]) => k.toLowerCase() === 'accept');
+  return !!accept && /citationstyles\.csl\+json/i.test(String(accept[1]));
 }
 
 /** Parse XMLHttpRequest#getAllResponseHeaders() into a lower-cased header map. */
@@ -83,6 +105,7 @@ export function createZoteroHttp({ Zotero, log = () => {}, defaultTimeoutMs = DE
       },
     };
     if (req.body !== undefined && req.body !== null) options.body = req.body;
+    if (isAnonymousRequest(req)) options.anon = true;
 
     let xhr;
     try {
@@ -127,7 +150,8 @@ export function createZoteroHttp({ Zotero, log = () => {}, defaultTimeoutMs = DE
         body = typeof xhr.response === 'string' ? xhr.response : (xhr.responseText || '');
     }
 
-    log('HTTP ' + (req.purpose || req.method || 'GET') + ' ' + status + ' ' + redactURL(req.url));
+    // purpose, host and status only: no path, query string or fragment
+    log('HTTP ' + (req.purpose || req.method || 'GET') + ' ' + (hostOf(req.url) || '?') + ' ' + status);
     return { status, url: finalURL, headers, contentType, body };
   }
 

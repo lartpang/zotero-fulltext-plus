@@ -24,6 +24,14 @@
 .ftp-title { font-size: 1.15em; font-weight: 600; }
 .ftp-live { color: var(--ftp-muted); font-size: 0.92em; }
 
+/* citation check: what an online check sends (or the one-line mode note) above the progress panel */
+.ftp-network { display: flex; flex-direction: column; gap: 4px; }
+.ftp-network [hidden], .ftp-network[hidden] { display: none; }
+.ftp-net-title { font-weight: 600; }
+.ftp-net-list { margin: 2px 0; padding-inline-start: 22px; }
+.ftp-net-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.ftp-net-remember { display: inline-flex; align-items: center; gap: 4px; }
+
 .ftp-counts { display: flex; flex-wrap: wrap; gap: 6px; }
 .ftp-chip {
   border: 1px solid var(--ftp-border);

@@ -331,6 +331,50 @@ export function sanitizeStoredURL(url) {
 }
 
 /**
+ * @param {string} doi bare DOI
+ * @returns {string} 'https://doi.org/<doi>', or '' without a DOI
+ */
+export function doiLinkOf(doi) {
+  const d = String(doi == null ? '' : doi).trim();
+  return d ? 'https://doi.org/' + d.split('/').map(encodeURIComponent).join('/') : '';
+}
+
+/**
+ * Display form of one URL for a window, a copied list or the stored queue: http(s) links lose credential-like
+ * parameters (sanitizeStoredURL); anything else (e.g. "source:<id>") is shown as is.
+ * @param {string} url
+ * @returns {string}
+ */
+export function displayURL(url) {
+  const s = String(url == null ? '' : url).trim();
+  return /^https?:\/\//i.test(s) ? sanitizeStoredURL(s) : s;
+}
+
+/**
+ * Landing-page links for people to read, copy or store: the DOI link first (when the item has a DOI), then every other
+ * link in its sanitized form (sanitizeStoredURL), without duplicates. `open` maps a shown link to the original
+ * link it stands for; that mapping is meant for the current session only (the original may carry a signature),
+ * so the DOI link opens the first original link when there is one.
+ * @param {string[]} rawLinks
+ * @param {string|null} [doi]
+ * @returns {{ links: string[], open: Object<string,string> }}
+ */
+export function displayLinks(rawLinks, doi) {
+  const links = [];
+  const open = {};
+  const add = (shown, raw) => {
+    if (!shown || links.includes(shown)) return;
+    links.push(shown);
+    if (raw && raw !== shown) open[shown] = raw;
+  };
+  const raws = (rawLinks || []).filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim())).map((u) => u.trim());
+  const doiLink = doiLinkOf(doi);
+  if (doiLink) add(doiLink, raws[0]);
+  for (const u of raws) add(sanitizeStoredURL(u), u);
+  return { links, open };
+}
+
+/**
  * Value for a request's Referer header. Same origin: the full URL without fragment. Cross origin: only
  * "origin/". Nothing when either URL does not parse, is not http(s), or the request would downgrade https to http.
  * @param {string} referrerURL page the request is made from

@@ -5,6 +5,7 @@ import { Zotero, setContext, logError, log, batches, getImporter } from './env.m
 import { registerMenus, unregisterMenus, PREFS_PANE_ID } from './menus.mjs';
 import { closeAllWindows } from './dialogs.mjs';
 import { disposeManual } from './manualRunner.mjs';
+import { migrateNetworkMode } from './prefs.mjs';
 
 const FTL_FILE = 'fulltext-plus.ftl';
 const PLUGIN_ID = 'fulltext-plus@fulltext-plus.local';
@@ -15,6 +16,13 @@ let prefsPaneID = null;
 export const FulltextPlus = {
   async startup({ id, version, rootURI, buildId, clock }) {
     setContext({ id, version, rootURI, buildId, clock });
+
+    // before the settings pane exists: the former on/off preference of the citation check becomes 'metadata.networkMode'
+    try {
+      migrateNetworkMode();
+    } catch (e) {
+      logError(e);
+    }
 
     try {
       prefsPaneID = await Zotero.PreferencePanes.register({

@@ -52,6 +52,15 @@ There are 13 rules. They cover these common problems:
 
 The rules only make suggestions. Nothing is written until you select and confirm a suggestion. You can undo a change. Old values that are replaced go to the Extra field.
 
+Some rules need the network. Before the first online check, the window asks and lists what it would send:
+
+- Crossref: the title and the last name of the first author.
+- OpenAlex: the title.
+- doi.org: the DOI.
+- arXiv: the arXiv ID.
+
+You can choose "Check online" or "Check offline only". Nothing is sent before you choose. If you tick "Remember my choice", the window does not ask again. You can change this in Settings, or with "Ask me each time" in the window.
+
 ### Attach from a folder
 
 Choose a folder. The plugin reads the first page of each PDF and matches the file to an item. You confirm, and then it attaches the files. It finds whole proceedings volumes and cuts out the right page range. It only reads the source files. It never moves or changes them.
@@ -61,7 +70,11 @@ Choose a folder. The plugin reads the first page of each PDF and matches the fil
 - When a page shows a bot check, the plugin marks the item "Needs manual download". You finish the check in your own browser.
 - It does not read browser cookies or history.
 - It does not delete items or attachments.
-- Your contact email and API key stay in Zotero's local preferences. The plugin's own logs hide them.
+- Your contact email and API key stay in Zotero's local preferences.
+- The plugin's own log lines show only the purpose, the host name and the status of a request. They never show a path, a query string or an email.
+- Requests to public metadata services (Crossref, OpenAlex, Unpaywall, arXiv, dblp, and the DOI record and handle at doi.org) are sent without Zotero's cookies. Publisher pages and PDF downloads keep the cookies, because an institutional login may need them.
+- Crossref and OpenAlex get your contact email in the `User-Agent` header, not in the web address. Unpaywall only accepts it in the web address (`email=`).
+- The manual download queue and the copied list keep the DOI link, or a link without signatures and tokens. The original link is only in memory, for the current session. It is used to open the page.
 
 ## Usage
 
@@ -81,6 +94,7 @@ In Settings → Fulltext Plus you can change:
 - title match thresholds;
 - the contact email for Unpaywall;
 - the OpenAlex API key;
+- what the citation check does about the network (ask first, check online, check offline only);
 - the download folder for manual downloads;
 - the claim mode (automatic or ask).
 
@@ -96,7 +110,12 @@ In Settings → Fulltext Plus you can change:
   - Before saving, the plugin removes tokens and signatures from the query string. If any other parameter is unknown, it removes the whole query string. So a few URLs may be incomplete.
   - Tokens inside the path (for example `/token/abc/file.pdf`) are not detected.
   - Official attachments end with `#ftp-official=<source>`. "Add Official Version" uses this mark to find official PDFs that are already attached. Do not remove it.
-- **Zotero's debug output.** Zotero logs full request URLs. This includes the `email=` parameter of Unpaywall requests. The plugin cannot stop this. Remove your email before you share a debug log.
+- **Zotero's debug output.** Zotero writes the full address of every request to its debug output. The plugin cannot stop this. When the debug output is on, the log can contain:
+  - your email, in the `email=` part of Unpaywall requests;
+  - the titles that were searched for (Crossref, OpenAlex, dblp);
+  - download addresses, which can hold signatures.
+
+  Delete these lines before you share a debug log. The plugin keeps what it can out of the address: your email goes to Crossref and OpenAlex in the `User-Agent` header, and an OpenAlex API key is removed from the log by Zotero.
 - **Read-only group libraries.**
   - If you cannot edit a group library, or the group does not allow file changes, the plugin does not search for its items and does not attach PDFs. The result is "skipped" with the reason. These items do not go to the manual download queue.
   - When you attach PDFs from a folder, these items show "read-only library" and cannot be selected.

@@ -10,6 +10,7 @@
 // through injected IOUtils/PathUtils/matcher; the Zotero-bound glue is in manualRunner.mjs.
 
 import { ATTEMPT_OUTCOME, ERROR_CODE, ITEM_STATUS, MESSAGE_ID, PREF_DEFAULTS } from '../core/types.mjs';
+import { sanitizeStoredURL, doiLinkOf } from '../core/ids.mjs';
 import { readOnlyMessage, WRITE_STATE } from './libraryState.mjs';
 
 // ---- preferences (defaults live in src/core/types.mjs PREF_DEFAULTS; this is the manual.* view of them) -------
@@ -55,16 +56,30 @@ export function shouldQueue(result) {
     a.outcome === ATTEMPT_OUTCOME.CHALLENGE || (a.outcome === ATTEMPT_OUTCOME.HTTP_ERROR && BLOCKING_HTTP.has(a.httpStatus)));
 }
 
-/** Landing page for the user: the pipeline's manual links first, then doi.org. */
+/**
+ * Landing page the user's browser opens: the pipeline's manual links first, then doi.org. This is the original link
+ * (it may carry a signature); it only lives in memory for the current session (entry.sessionURL).
+ */
 export function landingFor(result, doi) {
   const link = (result.manualLinks || []).find((u) => /^https?:\/\//i.test(u));
-  return link || (doi ? 'https://doi.org/' + doi : '');
+  return link || doiLinkOf(doi);
 }
 
-export function normalizeEntry(e, now = 0) {
+/** Landing page that is stored in the preferences and shown to the user: the DOI link when there is a DOI, else the sanitized link. */
+export function storedLandingFor(result, doi) {
+  return doiLinkOf(doi) || sanitizeStoredURL(landingFor(result, doi));
+}
+
+/**
+ * @param {object} e raw entry (stored JSON or a new one)
+ * @param {number} [now]
+ * @param {boolean} [keepSession] keep `sessionURL` (the original link) in memory; stored JSON never provides it
+ */
+export function normalizeEntry(e, now = 0, keepSession = false) {
   if (!e || typeof e.itemKey !== 'string' || !e.itemKey || !Number.isInteger(e.libraryID)) return null;
-  const url = typeof e.url === 'string' && /^https?:\/\//i.test(e.url) ? e.url.slice(0, 500) : '';
-  return {
+  // what is stored never keeps credential-like parameters, a fragment or user info (also for entries of older versions)
+  const url = typeof e.url === 'string' ? sanitizeStoredURL(e.url).slice(0, 500) : '';
+  const out = {
     libraryID: e.libraryID,
     itemKey: e.itemKey,
     title: String(e.title || '').slice(0, 300),
@@ -72,6 +87,15 @@ export function normalizeEntry(e, now = 0) {
     status: STATUS_VALUES.has(e.status) ? e.status : ENTRY_STATUS.WAITING,
     addedAt: Number.isFinite(e.addedAt) ? e.addedAt : now,
   };
+  if (keepSession && typeof e.sessionURL === 'string' && /^https?:\/\//i.test(e.sessionURL)) out.sessionURL = e.sessionURL;
+  return out;
+}
+
+/** True when the stored queue JSON holds a URL that sanitizing would change (a leftover of an older version). */
+export function hasUnsafeStoredURL(json) {
+  let list;
+  try { list = JSON.parse(json); } catch (e) { return false; }
+  return Array.isArray(list) && list.some((x) => x && typeof x.url === 'string' && x.url !== '' && sanitizeStoredURL(x.url) !== x.url);
 }
 
 /** Stored JSON -> entries. Previous-session leftovers: "attached" is finished, "pending" asks again as waiting. */
@@ -106,7 +130,8 @@ export function trimQueue(entries, max = MAX_QUEUE) {
 /** Entries -> JSON (without finished ones; pending is stored as waiting), limited to `max` entries. */
 export function serializeQueue(entries, max = MAX_QUEUE) {
   return JSON.stringify(trimQueue(entries, max).filter((e) => e.status !== ENTRY_STATUS.ATTACHED).map((e) => ({
-    libraryID: e.libraryID, itemKey: e.itemKey, title: e.title, url: e.url,
+    // only the sanitized link is stored; entry.sessionURL (the original) never leaves memory
+    libraryID: e.libraryID, itemKey: e.itemKey, title: e.title, url: sanitizeStoredURL(e.url),
     status: e.status === ENTRY_STATUS.PENDING ? ENTRY_STATUS.WAITING : e.status, addedAt: e.addedAt,
   })));
 }
@@ -115,11 +140,14 @@ export function serializeQueue(entries, max = MAX_QUEUE) {
  * @param {{ loadJSON: () => string, saveJSON: (json: string) => void, max?: number, now?: () => number }} deps
  */
 export function createManualQueue({ loadJSON, saveJSON, max = MAX_QUEUE, now = () => Date.now() }) {
-  let entries = parseQueue(loadJSON(), now());
+  const stored = loadJSON();
+  // links stored by older versions may still carry signatures: they are cleaned on read and written back at once
+  let entries = parseQueue(stored, now());
   const persist = () => {
     entries = trimQueue(entries, max);
     saveJSON(serializeQueue(entries, max));
   };
+  if (hasUnsafeStoredURL(stored)) persist();
   const find = (key) => entries.find((e) => queueKey(e) === key);
   return {
     entries: () => entries,
@@ -128,11 +156,16 @@ export function createManualQueue({ loadJSON, saveJSON, max = MAX_QUEUE, now = (
     active: () => entries.filter((e) => e.status === ENTRY_STATUS.WAITING || e.status === ENTRY_STATUS.PENDING),
     /** Add or refresh an entry; a finished or skipped item that fails again becomes waiting again. */
     upsert(raw) {
-      const e = normalizeEntry({ ...raw, status: ENTRY_STATUS.WAITING }, now());
+      // `raw.url` is cleaned by normalizeEntry; `raw.sessionURL` (the original link) is only kept in memory
+      const e = normalizeEntry({ ...raw, status: ENTRY_STATUS.WAITING }, now(), true);
       if (!e) return null;
       const old = find(queueKey(e));
       if (old) {
         Object.assign(old, { title: e.title || old.title, url: e.url || old.url, status: ENTRY_STATUS.WAITING });
+        if (e.url) {
+          if (e.sessionURL) old.sessionURL = e.sessionURL;
+          else delete old.sessionURL;
+        }
         persist();
         return old;
       }
@@ -441,10 +474,8 @@ export function createManualController(deps) {
   };
   // Debug output (Zotero's Debug Output can be submitted with bug reports) never carries file names or absolute
   // paths: files get a temporary number within the current scan, the folder is only logged in its "~/..." form.
-  const debugDir = (d) => {
-    const s = shortDir(d);
-    return s.startsWith('~') ? s : '<dir>';
-  };
+  // A custom folder name can reveal personal information, so only the default folder is named.
+  const debugDir = (d) => (d === PathUtils.join(deps.homeDir(), 'Downloads') ? '~/Downloads' : '<custom dir>');
   const fileNumbers = new Map();
   const resetFileNumbers = () => fileNumbers.clear();
   const fileLabel = (p) => {
@@ -695,7 +726,9 @@ export function createManualController(deps) {
       const doi = (deps.ids && typeof deps.ids.extractIdentifiers === 'function' && deps.ids.extractIdentifiers(snap).doi) || null;
       const e = queue.upsert({
         libraryID: snap.libraryID, itemKey: snap.key, title: snap.title || '',
-        url: landingFor(result, doi),
+        // stored and shown: DOI link or sanitized link; the original link stays in memory for opening the page
+        url: storedLandingFor(result, doi),
+        sessionURL: landingFor(result, doi),
       });
       if (e) emit();
       return !!e;
@@ -708,7 +741,7 @@ export function createManualController(deps) {
     openLanding(key) {
       const e = queue.get(key);
       if (!e || !e.url) return false;
-      deps.openURL(e.url);
+      deps.openURL(e.sessionURL || e.url);
       opened.add(key);
       log('opened landing page ' + (deps.redactURL ? deps.redactURL(e.url) : ''));
       emit();
@@ -722,7 +755,7 @@ export function createManualController(deps) {
         if (done >= count) break;
         const key = queueKey(e);
         if (opened.has(key) || !e.url) continue;
-        deps.openURL(e.url);
+        deps.openURL(e.sessionURL || e.url);
         opened.add(key);
         done++;
       }

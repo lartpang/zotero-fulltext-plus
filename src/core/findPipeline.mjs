@@ -5,6 +5,7 @@ import {
   ITEM_STATUS, ATTEMPT_OUTCOME, ERROR_CODE, SOURCE_ID, TIER, MESSAGE_ID, FtpError, isFtpError,
 } from './types.mjs';
 import { withDeadline } from './timeout.mjs';
+import { redactURL } from './redact.mjs';
 import { runPool } from './pool.mjs';
 import { createHostLimiter } from './hostLimiter.mjs';
 import {
@@ -44,10 +45,6 @@ const msgFor = (status) => {
 };
 
 // ---------------------------------------------------------------------------------------------
-
-function redactURL(url) {
-  return String(url).replace(/([?&](?:email|mailto|api_key|apikey|key|token)=)[^&#]*/gi, '$1REDACTED');
-}
 
 function toBytes(body) {
   if (body instanceof Uint8Array) return body;

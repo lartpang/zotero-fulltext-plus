@@ -34,6 +34,33 @@
 	<vbox flex="1" class="ftp-root">
 		<html:div class="ftp-header">
 			<html:div class="ftp-title" data-l10n-id="fulltext-plus-review-heading"/>
+			<html:div id="ftp-network" class="ftp-network" hidden="true">
+				<html:div id="ftp-net-ask" hidden="true">
+					<html:div class="ftp-net-title" data-l10n-id="fulltext-plus-review-net-ask-title"/>
+					<html:div data-l10n-id="fulltext-plus-review-net-ask-desc"/>
+					<html:ul class="ftp-net-list">
+						<html:li data-l10n-id="fulltext-plus-review-net-crossref"/>
+						<html:li data-l10n-id="fulltext-plus-review-net-openalex"/>
+						<html:li data-l10n-id="fulltext-plus-review-net-doi"/>
+						<html:li data-l10n-id="fulltext-plus-review-net-arxiv"/>
+					</html:ul>
+					<html:div class="ftp-muted" data-l10n-id="fulltext-plus-review-net-contact"/>
+					<html:div class="ftp-net-actions">
+						<html:button id="ftp-net-online" data-l10n-id="fulltext-plus-review-net-online"/>
+						<html:button id="ftp-net-offline" data-l10n-id="fulltext-plus-review-net-offline"/>
+						<html:label class="ftp-net-remember">
+							<html:input id="ftp-net-remember" type="checkbox"/>
+							<html:span data-l10n-id="fulltext-plus-review-net-remember"/>
+						</html:label>
+					</html:div>
+				</html:div>
+				<html:div id="ftp-net-mode" class="ftp-muted" hidden="true">
+					<html:span id="ftp-net-mode-online" data-l10n-id="fulltext-plus-review-net-mode-online" hidden="true"/>
+					<html:span id="ftp-net-mode-offline" data-l10n-id="fulltext-plus-review-net-mode-offline" hidden="true"/>
+					<html:button id="ftp-net-change" class="ftp-link" data-l10n-id="fulltext-plus-review-net-change" hidden="true"/>
+					<html:span id="ftp-net-will-ask" data-l10n-id="fulltext-plus-review-net-will-ask" hidden="true"/>
+				</html:div>
+			</html:div>
 			<html:div id="ftp-progress-area"/>
 			<html:div id="ftp-summary" class="ftp-live"/>
 		</html:div>

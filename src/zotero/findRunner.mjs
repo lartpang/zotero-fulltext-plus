@@ -15,24 +15,31 @@ import { ITEM_STATUS, MESSAGE_ID } from '../core/types.mjs';
 import { runFindBatch } from '../core/findPipeline.mjs';
 import { createHostLimiter } from '../core/hostLimiter.mjs';
 import { createCancelController } from '../core/cancel.mjs';
-import { extractIdentifiers } from '../core/ids.mjs';
+import { extractIdentifiers, displayURL, displayLinks } from '../core/ids.mjs';
 import { isOfficialAttachment } from '../core/rank.mjs';
 
 const pct = (x) => (typeof x === 'number' ? Math.round(x * 100) : null);
 
-function simplifyAttempt(a) {
+/**
+ * Row data for the window. Every link in it is shown in its sanitized form (no signature, token or fragment), so
+ * what the window displays and what "Copy list" puts on the clipboard carries none. `remember(shown, original)` is told
+ * which original link a shown landing page stands for; the originals stay in memory, see `io.openURL` below.
+ */
+function simplifyAttempt(a, remember) {
   const c = a.candidate || {};
+  const landingURL = displayURL(a.landingURL || '');
+  if (remember && landingURL && landingURL !== a.landingURL) remember(landingURL, a.landingURL);
   return {
     sourceId: c.sourceId || '',
     kind: c.kind || '',
-    url: c.url || '',
+    url: displayURL(c.url || ''),
     host: c.host || '',
     outcome: a.outcome,
     httpStatus: a.httpStatus ?? null,
     titleScore: pct(a.titleScore),
-    landingURL: a.landingURL || '',
+    landingURL,
     challengeKind: a.challengeKind || '',
-    finalURL: a.finalURL || '',
+    finalURL: displayURL(a.finalURL || ''),
     elapsedMs: a.elapsedMs ?? null,
     message: a.message || '',
     messageId: a.messageId || '',
@@ -97,10 +104,20 @@ export async function runFind(zItems, { mode = 'missing-only' } = {}) {
     });
   }
 
+  // Shown landing page -> original link, for opening the page in this session only (the original may carry a
+  // signature; it is never displayed, copied or stored).
+  const originalLinks = new Map();
+  const remember = (shown, original) => { originalLinks.set(shown, original); };
+
   function applyResult(r) {
     const accepted = r.accepted;
-    const attempts = (r.attempts || []).map(simplifyAttempt);
+    const attempts = (r.attempts || []).map((a) => simplifyAttempt(a, remember));
     const last = attempts[attempts.length - 1];
+    // Landing pages for the manual download: DOI link first (when the item has one), the others sanitized
+    const snap = snaps.get(r.itemKey);
+    const doi = (r.manualLinks || []).length && snap ? extractIdentifiers(snap).doi : null;
+    const shownLinks = displayLinks(r.manualLinks || [], doi);
+    for (const [shown, original] of Object.entries(shownLinks.open)) remember(shown, original);
     batch.update(r.itemKey, {
       status: r.status,
       source: (accepted && accepted.candidate && accepted.candidate.sourceId) || (last && last.sourceId) || '',
@@ -108,7 +125,7 @@ export async function runFind(zItems, { mode = 'missing-only' } = {}) {
       score: pct(accepted ? accepted.titleScore : (r.rejected ? r.rejected.titleScore : null)),
       elapsedMs: r.durationMs ?? null,
       attempts,
-      manualLinks: r.manualLinks || [],
+      manualLinks: shownLinks.links,
       message: r.message || '',
       messageId: r.messageId || '',
       messageArgs: r.messageArgs || null,
@@ -169,7 +186,7 @@ export async function runFind(zItems, { mode = 'missing-only' } = {}) {
     } else if (ev.type === 'attempt' && ev.attempt) {
       const row = batch.get(ev.itemKey);
       if (!row) return;
-      const a = simplifyAttempt(ev.attempt);
+      const a = simplifyAttempt(ev.attempt, remember);
       batch.update(ev.itemKey, { attempts: [...row.attempts, a], host: a.host || row.host, source: a.sourceId || row.source });
     }
   }
@@ -223,7 +240,8 @@ export async function runFind(zItems, { mode = 'missing-only' } = {}) {
     getSnapshot: () => batch.snapshot(),
     subscribe: (fn) => batch.subscribe(fn),
     cancel: () => batch.cancel(),
-    openURL: (url) => openExternalURL(url),
+    // the window passes the link as it shows it; this session still opens the original
+    openURL: (url) => openExternalURL(originalLinks.get(url) || url),
     async attachRejected(key) {
       const rej = rejectedStore.get(key);
       const snap = snaps.get(key);

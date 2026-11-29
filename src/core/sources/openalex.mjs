@@ -3,13 +3,19 @@
 import { SOURCE_ID, VERSION } from '../types.mjs';
 import { makeCandidate } from '../ids.mjs';
 import { titleSimilarity } from '../text.mjs';
+import { userAgentFor } from '../settings.mjs';
 
 const SELECT = 'id,doi,title,publication_year,best_oa_location,locations';
 
+// With an API key only the key is sent (as `api_key=` in the URL, which Zotero's own HTTP log strips). Otherwise the
+// contact address goes into the polite-pool User-Agent header, never into the URL: Zotero writes request URLs to its
+// debug output.
 function authParams(settings) {
-  if (settings.openalexApiKey) return `&api_key=${encodeURIComponent(settings.openalexApiKey)}`;
-  if (settings.contactEmail) return `&mailto=${encodeURIComponent(settings.contactEmail)}`;
-  return '';
+  return settings.openalexApiKey ? `&api_key=${encodeURIComponent(settings.openalexApiKey)}` : '';
+}
+
+function headersFor(settings) {
+  return { 'User-Agent': userAgentFor(settings, !settings.openalexApiKey) };
 }
 
 function yearOf(item) {
@@ -44,6 +50,7 @@ export const openalexSource = {
         requests: [{
           method: 'GET',
           url: `https://api.openalex.org/works/doi:${encodeURI(ids.doi).replace(/#/g, '%23').replace(/\?/g, '%3F')}?select=${SELECT}${auth}`,
+          headers: headersFor(settings),
           responseType: 'json',
           purpose: 'openalex-doi',
         }],
@@ -55,6 +62,7 @@ export const openalexSource = {
       requests: [{
         method: 'GET',
         url: `https://api.openalex.org/works?search=${encodeURIComponent(title)}&per-page=5&select=${SELECT}${auth}`,
+        headers: headersFor(settings),
         responseType: 'json',
         purpose: 'openalex-title',
       }],

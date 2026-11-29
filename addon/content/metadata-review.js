@@ -7,6 +7,11 @@
  * appliedIds,partialIds,droppedIds,conflicts}]>, openURL(url). appliedIds reached the item (partialIds: only some of
  * their changes did); droppedIds lost every change to a conflict; conflicts [{field,kept,dropped,keptValue,
  * droppedValue}] name suggestion ids. Closing the window while it is still gathering evidence cancels the task.
+ * Network: networkMode ('ask'|'online'|'offline', as stored in the preferences) says whether the user has to choose
+ * first. In 'ask' mode nothing has been requested yet: the window shows what an online check sends and to whom, and
+ * start(mode, remember) ('online'|'offline') begins the check; with remember the choice is stored as the preference.
+ * forgetNetworkChoice() puts the preference back to 'ask'. Closing the window before a choice cancels the task
+ * without any request. io objects without networkMode (older ones) show no network panel.
  * Nothing is written until the user ticks suggestions and presses "Apply". */
 
 var FTPReview = {
@@ -52,6 +57,7 @@ var FTPReview = {
 			onCancel: () => this.io.cancel(),
 			successLabelId: 'fulltext-plus-status-checked',
 		});
+		this.initNetwork();
 
 		document.getElementById('ftp-select-defaults').addEventListener('click', () => {
 			this.checked = new Set(this.suggestions
@@ -71,6 +77,50 @@ var FTPReview = {
 			this.panel.render(FTPProgress.fromBatch(snap, { successLabelId: 'fulltext-plus-status-checked' }));
 		});
 		this.unsubscribeResult = this.io.subscribeResult(result => this.onResult(result));
+	},
+
+	/** Network panel: the choice (mode 'ask') or a one-line note about the stored mode. */
+	initNetwork() {
+		let mode = this.io.networkMode;
+		if (mode !== 'ask' && mode !== 'online' && mode !== 'offline') return;
+		let $ = id => document.getElementById(id);
+		$('ftp-network').hidden = false;
+		if (mode === 'ask') {
+			// nothing has been requested yet; the progress panel comes back once a mode is chosen
+			$('ftp-net-ask').hidden = false;
+			$('ftp-progress-area').hidden = true;
+			$('ftp-net-online').addEventListener('click', () => this.chooseNetwork('online'));
+			$('ftp-net-offline').addEventListener('click', () => this.chooseNetwork('offline'));
+		}
+		else {
+			this.showNetworkMode(mode, true);
+		}
+		$('ftp-net-change').addEventListener('click', () => {
+			this.io.forgetNetworkChoice();
+			$('ftp-net-mode-online').hidden = true;
+			$('ftp-net-mode-offline').hidden = true;
+			$('ftp-net-change').hidden = true;
+			$('ftp-net-will-ask').hidden = false;
+		});
+	},
+
+	chooseNetwork(mode) {
+		let $ = id => document.getElementById(id);
+		let remember = $('ftp-net-remember').checked;
+		if (!this.io.start(mode, remember)) return;
+		$('ftp-net-ask').hidden = true;
+		$('ftp-progress-area').hidden = false;
+		this.showNetworkMode(mode, remember);
+	},
+
+	/** One line: "This check is online / offline only"; the button that returns to "ask" only for a stored choice. */
+	showNetworkMode(mode, remembered) {
+		let $ = id => document.getElementById(id);
+		$('ftp-net-mode').hidden = false;
+		$('ftp-net-mode-online').hidden = mode !== 'online';
+		$('ftp-net-mode-offline').hidden = mode !== 'offline';
+		$('ftp-net-change').hidden = !remembered;
+		$('ftp-net-will-ask').hidden = true;
 	},
 
 	onResult(result) {
