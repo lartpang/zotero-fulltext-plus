@@ -1,0 +1,120 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin/"?>
+<?xml-stylesheet href="chrome://zotero/skin/zotero.css"?>
+<?xml-stylesheet href="chrome://zotero/skin/overlay.css"?>
+<?xml-stylesheet href="chrome://zotero-platform/content/overlay.css"?>
+<?xml-stylesheet href="chrome://zotero-platform/content/zotero.css"?>
+<?xml-stylesheet href="fulltext-plus.css"?>
+
+<window
+	xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+	xmlns:html="http://www.w3.org/1999/xhtml"
+	id="ftp-window-batch"
+	class="zotero-dialog"
+	data-l10n-id="fulltext-plus-batch-window"
+	data-l10n-attrs="title"
+	width="1020"
+	height="660"
+	onload="FTPBatch.init()"
+	onunload="FTPBatch.destroy()"
+>
+	<script>
+		Services.scriptloader.loadSubScript('chrome://zotero/content/include.js', this);
+		Services.scriptloader.loadSubScript('chrome://zotero/content/customElements.js', this);
+	</script>
+	<script src="progress.js"/>
+	<script src="manual.js"/>
+	<script src="batch.js"/>
+
+	<linkset>
+		<html:link rel="localization" href="branding/brand.ftl"/>
+		<html:link rel="localization" href="zotero.ftl"/>
+		<html:link rel="localization" href="fulltext-plus.ftl"/>
+	</linkset>
+
+	<vbox flex="1" class="ftp-root">
+		<html:div class="ftp-tabs">
+			<html:button id="ftp-tab-results" class="ftp-tab" data-l10n-id="fulltext-plus-tab-results"/>
+			<html:button id="ftp-tab-manual" class="ftp-tab">
+				<html:span data-l10n-id="fulltext-plus-tab-manual"/>
+				<html:span id="ftp-manual-count" class="ftp-badge"/>
+			</html:button>
+		</html:div>
+
+		<html:div id="ftp-results-view" class="ftp-view">
+			<html:div class="ftp-header">
+				<html:div id="ftp-title" class="ftp-title"/>
+				<html:div id="ftp-progress-area"/>
+			</html:div>
+
+			<html:div class="ftp-toolbar">
+				<html:label for="ftp-filter" data-l10n-id="fulltext-plus-batch-filter-label"/>
+				<html:select id="ftp-filter" class="ftp-select"/>
+				<html:span class="ftp-spacer"/>
+				<html:button id="ftp-open-url" data-l10n-id="fulltext-plus-batch-open-landing" disabled="true"/>
+				<html:button id="ftp-attach-rejected" data-l10n-id="fulltext-plus-batch-attach-anyway" disabled="true"/>
+				<html:button id="ftp-retry" data-l10n-id="fulltext-plus-batch-retry" disabled="true"/>
+				<html:button id="ftp-copy" data-l10n-id="fulltext-plus-batch-copy-tsv"/>
+			</html:div>
+
+			<html:div class="ftp-table-wrap">
+				<html:table class="ftp-table" id="ftp-table">
+					<html:colgroup>
+						<html:col style="width: 42%"/>
+						<html:col style="width: 13%"/>
+						<html:col style="width: 22%"/>
+						<html:col style="width: 10%"/>
+						<html:col style="width: 13%"/>
+					</html:colgroup>
+					<html:thead>
+						<html:tr>
+							<html:th data-l10n-id="fulltext-plus-batch-col-title"/>
+							<html:th data-l10n-id="fulltext-plus-batch-col-status"/>
+							<html:th data-l10n-id="fulltext-plus-batch-col-source"/>
+							<html:th class="ftp-num" data-l10n-id="fulltext-plus-batch-col-score"/>
+							<html:th class="ftp-num" data-l10n-id="fulltext-plus-batch-col-time"/>
+						</html:tr>
+					</html:thead>
+					<html:tbody id="ftp-rows"/>
+				</html:table>
+			</html:div>
+
+			<html:div id="ftp-detail" class="ftp-detail"/>
+		</html:div>
+
+		<html:div id="ftp-manual-view" class="ftp-view" hidden="true">
+			<html:div class="ftp-title" data-l10n-id="fulltext-plus-manual-heading"/>
+			<html:p class="ftp-live" data-l10n-id="fulltext-plus-manual-intro"/>
+			<html:div class="ftp-toolbar">
+				<html:button id="ftp-manual-open-next"/>
+				<html:button id="ftp-manual-scan" data-l10n-id="fulltext-plus-manual-scan"/>
+			</html:div>
+			<html:div id="ftp-manual-watch" class="ftp-live"/>
+			<html:div id="ftp-manual-scan-result" class="ftp-live" hidden="true"/>
+
+			<html:div class="ftp-table-wrap">
+				<html:table class="ftp-table" id="ftp-manual-table">
+					<html:colgroup>
+						<html:col style="width: 38%"/>
+						<html:col style="width: 16%"/>
+						<html:col style="width: 12%"/>
+						<html:col/>
+					</html:colgroup>
+					<html:thead>
+						<html:tr>
+							<html:th data-l10n-id="fulltext-plus-manual-col-item"/>
+							<html:th data-l10n-id="fulltext-plus-manual-col-landing"/>
+							<html:th data-l10n-id="fulltext-plus-manual-col-status"/>
+							<html:th data-l10n-id="fulltext-plus-manual-col-actions"/>
+						</html:tr>
+					</html:thead>
+					<html:tbody id="ftp-manual-rows"/>
+				</html:table>
+				<html:div id="ftp-manual-empty" class="ftp-live" style="padding: 10px" data-l10n-id="fulltext-plus-manual-empty"/>
+			</html:div>
+
+			<html:div id="ftp-manual-message" class="ftp-result-box ftp-result-bad" hidden="true"/>
+			<html:div id="ftp-manual-unclaimed" class="ftp-detail" hidden="true"/>
+		</html:div>
+	</vbox>
+</window>

@@ -1,0 +1,473 @@
+{
+  "_comment": "Machine-readable copy of DESIGN.md §9 (API 对齐表). scripts/check-api.mjs (W3) scans src/zotero/**, addon/** for every 'Zotero.<path>' / 'ZoteroPane.<path>' / 'Zotero_*' member access and fails when a path is not covered by an 'allowed' entry (prefix match on dotted path), or when any 'forbidden' pattern occurs anywhere under src/ or addon/. Source locations: app = /Applications/Zotero.app/Contents/Resources/app/omni.ja, gre = /Applications/Zotero.app/Contents/Resources/omni.ja, Zotero 10.0.9. 'testOnly' entries are allowed only under test/zotero/**.",
+  "zoteroVersion": "10.0.9",
+  "allowed": [
+    {
+      "api": "Zotero.MenuManager.registerMenu",
+      "src": "app:chrome/content/zotero/xpcom/pluginAPI/menuManager.js:824"
+    },
+    {
+      "api": "Zotero.MenuManager.unregisterMenu",
+      "src": "app:chrome/content/zotero/xpcom/pluginAPI/menuManager.js:833"
+    },
+    {
+      "api": "Zotero.PreferencePanes.register",
+      "src": "app:chrome/content/zotero/xpcom/preferencePanes.js:134"
+    },
+    {
+      "api": "Zotero.PreferencePanes.unregister",
+      "src": "app:chrome/content/zotero/xpcom/preferencePanes.js:172"
+    },
+    {
+      "api": "Zotero.Prefs.get",
+      "src": "app:chrome/content/zotero/xpcom/prefs.js:248"
+    },
+    {
+      "api": "Zotero.Prefs.set",
+      "src": "app:chrome/content/zotero/xpcom/prefs.js:290"
+    },
+    {
+      "api": "Zotero.Prefs.clear",
+      "src": "app:chrome/content/zotero/xpcom/prefs.js:331"
+    },
+    {
+      "api": "Zotero.Prefs.registerObserver",
+      "src": "app:chrome/content/zotero/xpcom/prefs.js:485"
+    },
+    {
+      "api": "Zotero.Prefs.unregisterObserver",
+      "src": "app:chrome/content/zotero/xpcom/prefs.js:498"
+    },
+    {
+      "api": "Zotero.getMainWindow",
+      "src": "app:chrome/content/zotero/xpcom/zotero.js:77"
+    },
+    {
+      "api": "Zotero.getMainWindows",
+      "src": "app:chrome/content/zotero/xpcom/zotero.js:84"
+    },
+    {
+      "api": "Zotero.getActiveZoteroPane",
+      "src": "app:chrome/content/zotero/xpcom/zotero.js:93"
+    },
+    {
+      "api": "Zotero.getTempDirectory",
+      "src": "app:chrome/content/zotero/xpcom/zotero.js:1089"
+    },
+    {
+      "api": "Zotero.launchURL",
+      "src": "app:chrome/content/zotero/xpcom/zotero.js:1245"
+    },
+    {
+      "api": "Zotero.debug",
+      "src": "app:chrome/content/zotero/xpcom/zotero.js:45"
+    },
+    {
+      "api": "Zotero.logError",
+      "src": "app:chrome/content/zotero/xpcom/zotero.js:1438"
+    },
+    {
+      "api": "Zotero.platformMajorVersion",
+      "src": "app:chrome/content/zotero/xpcom/zotero.js:233"
+    },
+    {
+      "api": "Zotero.version",
+      "src": "app:chrome/content/zotero/xpcom/zotero.js:238"
+    },
+    {
+      "api": "ZoteroPane.getSelectedItems",
+      "src": "app:chrome/content/zotero/zoteroPane.js:3554"
+    },
+    {
+      "api": "ZoteroPane.getSelectedCollections",
+      "src": "app:chrome/content/zotero/zoteroPane.js:3511"
+    },
+    {
+      "api": "ZoteroPane.getSelectedLibraryIDs",
+      "src": "app:chrome/content/zotero/zoteroPane.js:3496"
+    },
+    {
+      "api": "ZoteroPane.getCollectionTreeRows",
+      "src": "app:chrome/content/zotero/zoteroPane.js:2207"
+    },
+    {
+      "api": "Zotero.Libraries.userLibraryID",
+      "src": "app:chrome/content/zotero/xpcom/data/libraries.js:28"
+    },
+    {
+      "api": "Zotero.Items.get",
+      "src": "app:chrome/content/zotero/xpcom/data/dataObjects.js:105"
+    },
+    {
+      "api": "Zotero.Items.getAsync",
+      "src": "app:chrome/content/zotero/xpcom/data/dataObjects.js:152"
+    },
+    {
+      "api": "Zotero.Items.getByLibraryAndKey",
+      "src": "app:chrome/content/zotero/xpcom/data/dataObjects.js:320"
+    },
+    {
+      "api": "Zotero.Items.getAll",
+      "src": "app:chrome/content/zotero/xpcom/data/items.js:122"
+    },
+    {
+      "api": "Zotero.Collections.get",
+      "src": "app:chrome/content/zotero/xpcom/data/dataObjects.js:105"
+    },
+    {
+      "api": "Zotero.ItemTypes.getID",
+      "src": "app:chrome/content/zotero/xpcom/data/cachedTypes.js:98"
+    },
+    {
+      "api": "Zotero.ItemTypes.getName",
+      "src": "app:chrome/content/zotero/xpcom/data/cachedTypes.js:77"
+    },
+    {
+      "api": "Zotero.ItemFields.getID",
+      "src": "app:chrome/content/zotero/xpcom/data/itemFields.js:113"
+    },
+    {
+      "api": "Zotero.ItemFields.isValidForType",
+      "src": "app:chrome/content/zotero/xpcom/data/itemFields.js:170"
+    },
+    {
+      "api": "Zotero.ItemFields.getItemTypeFields",
+      "src": "app:chrome/content/zotero/xpcom/data/itemFields.js:213"
+    },
+    {
+      "api": "Zotero.ItemFields.getName",
+      "src": "app:chrome/content/zotero/xpcom/data/itemFields.js:129"
+    },
+    {
+      "api": "Zotero.ItemFields.getFieldIDFromTypeAndBase",
+      "src": "app:chrome/content/zotero/xpcom/data/itemFields.js:273"
+    },
+    {
+      "api": "Zotero.ItemFields.getBaseIDFromTypeAndField",
+      "src": "app:chrome/content/zotero/xpcom/data/itemFields.js:306"
+    },
+    {
+      "api": "Zotero.Utilities.cleanDOI",
+      "src": "app:chrome/content/zotero/xpcom/utilities/utilities.js:481"
+    },
+    {
+      "api": "Zotero.Utilities.cleanURL",
+      "src": "app:chrome/content/zotero/xpcom/utilities/utilities.js:345"
+    },
+    {
+      "api": "Zotero.Utilities.Internal.extractExtraFields",
+      "src": "app:chrome/content/zotero/xpcom/utilities_internal.js:1182"
+    },
+    {
+      "api": "Zotero.Utilities.Internal.getFileFromDocument",
+      "src": "app:chrome/content/zotero/xpcom/utilities_internal.js:1475"
+    },
+    {
+      "api": "Zotero.Attachments.importFromFile",
+      "src": "app:chrome/content/zotero/xpcom/attachments.js:63"
+    },
+    {
+      "api": "Zotero.Attachments.getFileResolvers",
+      "src": "app:chrome/content/zotero/xpcom/attachments.js:1275"
+    },
+    {
+      "api": "Zotero.Attachments.getFileBaseNameFromItem",
+      "src": "app:chrome/content/zotero/xpcom/attachments.js:2380"
+    },
+    {
+      "api": "Zotero.Attachments.FIND_AVAILABLE_FILE_TYPES",
+      "src": "app:chrome/content/zotero/xpcom/attachments.js:43"
+    },
+    {
+      "api": "Zotero.HTTP.request",
+      "src": "app:chrome/content/zotero/xpcom/http.js:222"
+    },
+    {
+      "api": "Zotero.HTTP.wrapDocument",
+      "src": "app:chrome/content/zotero/xpcom/http.js:1730"
+    },
+    {
+      "api": "Zotero.HTTP.TimeoutException",
+      "src": "app:chrome/content/zotero/xpcom/http.js:122"
+    },
+    {
+      "api": "Zotero.HTTP.CancelledException",
+      "src": "app:chrome/content/zotero/xpcom/http.js:116"
+    },
+    {
+      "api": "Zotero.HTTP.UnexpectedStatusException",
+      "src": "app:chrome/content/zotero/xpcom/http.js:46"
+    },
+    {
+      "api": "Zotero.HTTP.BrowserOfflineException",
+      "src": "app:chrome/content/zotero/xpcom/http.js:110"
+    },
+    {
+      "api": "Zotero.PDFWorker._enqueue",
+      "src": "app:chrome/content/zotero/xpcom/pdfWorker/manager.js:69",
+      "internal": true
+    },
+    {
+      "api": "Zotero.PDFWorker._query",
+      "src": "app:chrome/content/zotero/xpcom/pdfWorker/manager.js:81",
+      "internal": true
+    },
+    {
+      "api": "Zotero.PDFWorker.getFullText",
+      "src": "app:chrome/content/zotero/xpcom/pdfWorker/manager.js:612"
+    },
+    {
+      "api": "Zotero.BrowserRequest.getEntryForURL",
+      "src": "app:chrome/content/zotero/xpcom/browserRequest.js:84",
+      "note": "read-only hint; never clearChallenge"
+    },
+    {
+      "api": "Zotero.ProgressWindow",
+      "src": "app:chrome/content/zotero/xpcom/progressWindow.js:103"
+    },
+    {
+      "api": "Zotero.Utilities.Internal.openPreferences",
+      "src": "app:chrome/content/zotero/xpcom/utilities_internal.js:1852",
+      "note": "replaces deprecated ZoteroPane.openPreferences (zoteroPane.js:4988)"
+    },
+    {
+      "api": "Zotero.ftl.addResourceIds",
+      "src": "app:chrome/content/zotero/xpcom/intl.js:83-93",
+      "note": "Zotero.ftl is a sync Localization; needed so undo labels (standalone.js:255-262) resolve plugin message IDs"
+    },
+    {
+      "api": "Zotero.ftl.removeResourceIds",
+      "src": "app:chrome/content/zotero/xpcom/intl.js:83-93"
+    },
+    {
+      "api": "Zotero.DragDrop.getDataFromDataTransfer",
+      "src": "app:chrome/content/zotero/xpcom/zotero.js:2530",
+      "note": "file drops; includes the macOS percent-escape path fix (:2565-2574) and skips folders"
+    }
+  ],
+  "itemMethods": [
+    {
+      "api": "item.isRegularItem",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:2447"
+    },
+    {
+      "api": "item.getAttachments",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:4256"
+    },
+    {
+      "api": "item.isPDFAttachment",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:2788"
+    },
+    {
+      "api": "item.numFileAttachmentsWithContentType",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:2857"
+    },
+    {
+      "api": "item.getField",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:237"
+    },
+    {
+      "api": "item.setField",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:662"
+    },
+    {
+      "api": "item.setType",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:442"
+    },
+    {
+      "api": "item.getFieldsNotInType",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:628"
+    },
+    {
+      "api": "item.getExtraField",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:311"
+    },
+    {
+      "api": "item.getCreators",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:1361"
+    },
+    {
+      "api": "item.toJSON",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:6008"
+    },
+    {
+      "api": "item.getFilePathAsync",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:3003"
+    },
+    {
+      "api": "item.attachmentContentType",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:3501"
+    },
+    {
+      "api": "item.saveTx",
+      "src": "app:chrome/content/zotero/xpcom/data/dataObject.js:1130"
+    },
+    {
+      "api": "collection.getChildItems",
+      "src": "app:chrome/content/zotero/xpcom/data/collection.js:230"
+    },
+    {
+      "api": "collection.getChildCollections",
+      "src": "app:chrome/content/zotero/xpcom/data/collection.js:205",
+      "note": "non-trashed subcollections; used to walk a collection subtree for the 'and all subcollections' actions"
+    },
+    {
+      "api": "treeRow.isCollection",
+      "src": "app:chrome/content/zotero/xpcom/collectionTreeRow.js:129"
+    },
+    {
+      "api": "treeRow.ref",
+      "src": "app:chrome/content/zotero/xpcom/collectionTreeRow.js:31"
+    },
+    {
+      "api": "item.deleted",
+      "src": "app:chrome/content/zotero/xpcom/data/dataObject.js:109",
+      "note": "boolean accessor (trash flag), read only"
+    }
+  ],
+  "platform": [
+    "ChromeUtils.importESModule",
+    "Services.io.newURI",
+    "Services.wm",
+    "Cc",
+    "Ci",
+    "IOUtils.read",
+    "IOUtils.write",
+    "IOUtils.remove",
+    "IOUtils.makeDirectory",
+    "IOUtils.getChildren",
+    "IOUtils.stat",
+    "IOUtils.exists",
+    "PathUtils.join",
+    "PathUtils.filename",
+    "PathUtils.parent",
+    "MozXULElement.insertFTLIfNeeded",
+    "window.openDialog",
+    "DOMParser",
+    "TextDecoder",
+    "TextEncoder",
+    "URL",
+    "setTimeout",
+    "clearTimeout",
+    "FileUtils.getDir",
+    "Services.prompt.confirm"
+  ],
+  "platformPending": [
+    {
+      "api": "Services.scriptloader.loadSubScript",
+      "src": "app:chrome/content/zotero/newCollectionDialog.xhtml:45; renameFilesPreview.xhtml:43; zoteroPane.xhtml:62",
+      "note": "provisional until the leader approves; loads include.js / customElements.js in the plugin windows exactly like Zotero's own windows"
+    },
+    {
+      "api": "Components.classes",
+      "src": "app:chrome/content/zotero/xpcom/utilities_internal.js:162 (Zotero.Utilities.Internal.copyTextToClipboard, :160); also debugViewer.js:167, fileInterface.js:321",
+      "note": "provisional: clipboardhelper in batch.js (copy TSV) and smoke.js; alternative: Zotero.Utilities.Internal.copyTextToClipboard(str) at utilities_internal.js:160"
+    }
+  ],
+  "forbidden": [
+    {
+      "pattern": "install\\.rdf",
+      "why": "Zotero 7+ uses manifest.json"
+    },
+    {
+      "pattern": "chrome\\.manifest",
+      "why": "register chrome at runtime via aomStartup.registerChrome"
+    },
+    {
+      "pattern": "Services\\.jsm|\\.jsm['\"]",
+      "why": "JSM removed in Zotero 8 (Firefox 140); use ESM"
+    },
+    {
+      "pattern": "ChromeUtils\\.import\\(",
+      "why": "removed; use ChromeUtils.importESModule"
+    },
+    {
+      "pattern": "\\bOS\\.(File|Path)\\b",
+      "why": "deprecated; use IOUtils/PathUtils"
+    },
+    {
+      "pattern": "Zotero\\.File\\.iterateDirectory",
+      "why": "uses OS.File internally; use IOUtils.getChildren"
+    },
+    {
+      "pattern": "<overlay\\b|xul-overlay",
+      "why": "XUL overlays unsupported"
+    },
+    {
+      "pattern": "\\.dtd['\"]",
+      "why": "DTD locale files removed; use Fluent .ftl"
+    },
+    {
+      "pattern": "Zotero\\.Attachments\\.addAvailable(PDF|PDFs|File|Files)\\b",
+      "why": "cannot be cancelled; plugin runs its own pipeline"
+    },
+    {
+      "pattern": "Zotero\\.Attachments\\.importFromURL\\b",
+      "why": "no cancellation/timeout control; download via Zotero.HTTP.request then importFromFile"
+    },
+    {
+      "pattern": "BrowserRequest\\.(clearChallenge|downloadPDF|clearChallengeInViewer)",
+      "why": "red line: never pass bot checks; mark needs-manual"
+    },
+    {
+      "pattern": "Zotero\\.CookieSandbox",
+      "why": "removed in Zotero 10"
+    },
+    {
+      "pattern": "getSelectedCollection\\(|getSelectedLibraryID\\(|getCollectionTreeRow\\(|\\bcollectionTreeRow\\b",
+      "why": "singular getters throw in Zotero 10; use plural forms"
+    },
+    {
+      "pattern": "Zotero\\.spawn\\b|Zotero\\.Promise\\.(map|each|filter)\\b",
+      "why": "Bluebird removed in Zotero 8"
+    },
+    {
+      "pattern": "\\.erase(Tx)?\\(|\\.trash(Tx)?\\(|deleted\\s*=\\s*true|Zotero\\.Items\\.(erase|trash)",
+      "why": "red line: never delete user data"
+    },
+    {
+      "pattern": "moveFile\\s*:\\s*true",
+      "why": "never move the user's source files; importFromFile copies"
+    },
+    {
+      "pattern": "sci-hub|scihub|libgen|library\\.lol|annas-archive|z-lib",
+      "why": "red line: no paywall-circumvention sources"
+    },
+    {
+      "pattern": "[A-Za-z0-9._%+-]+@(?!zotero\\.org\\b|example\\.(com|org)\\b|fulltext-plus\\.local\\b)[A-Za-z0-9-]+\\.[A-Za-z.]{2,}",
+      "why": "red line: no hard-coded personal e-mail (plugin id uses @fulltext-plus.local)"
+    },
+    {
+      "pattern": "ZoteroPane(_Local)?\\.openPreferences|\\bpane\\.openPreferences",
+      "why": "deprecated in Zotero 10; use Zotero.Utilities.Internal.openPreferences"
+    }
+  ],
+  "testOnly": [
+    {
+      "api": "Zotero.DataDirectory.dir",
+      "src": "app:chrome/content/zotero/xpcom/dataDirectory.js:33",
+      "note": "seed/smoke scripts must abort unless the data dir is the dedicated test dir"
+    },
+    {
+      "api": "new Zotero.Item",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:30"
+    },
+    {
+      "api": "item.fromJSON",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:5656"
+    },
+    {
+      "api": "item.addToCollection",
+      "src": "app:chrome/content/zotero/xpcom/data/item.js:4975"
+    },
+    {
+      "api": "new Zotero.Collection",
+      "src": "app:chrome/content/zotero/xpcom/data/collection.js:26"
+    },
+    {
+      "api": "Zotero.CollectionTreeRow",
+      "src": "app:chrome/content/zotero/xpcom/collectionTreeRow.js:27",
+      "note": "smoke.js checks the menu-context row API (isCollection/ref)"
+    }
+  ]
+}

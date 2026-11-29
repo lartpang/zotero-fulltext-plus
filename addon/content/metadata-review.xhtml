@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin/"?>
+<?xml-stylesheet href="chrome://zotero/skin/zotero.css"?>
+<?xml-stylesheet href="chrome://zotero/skin/overlay.css"?>
+<?xml-stylesheet href="chrome://zotero-platform/content/overlay.css"?>
+<?xml-stylesheet href="chrome://zotero-platform/content/zotero.css"?>
+<?xml-stylesheet href="fulltext-plus.css"?>
+
+<window
+	xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+	xmlns:html="http://www.w3.org/1999/xhtml"
+	id="ftp-window-review"
+	class="zotero-dialog"
+	data-l10n-id="fulltext-plus-review-window"
+	data-l10n-attrs="title"
+	width="1100"
+	height="680"
+	onload="FTPReview.init()"
+	onunload="FTPReview.destroy()"
+>
+	<script>
+		Services.scriptloader.loadSubScript('chrome://zotero/content/include.js', this);
+		Services.scriptloader.loadSubScript('chrome://zotero/content/customElements.js', this);
+	</script>
+	<script src="progress.js"/>
+	<script src="metadata-review.js"/>
+
+	<linkset>
+		<html:link rel="localization" href="branding/brand.ftl"/>
+		<html:link rel="localization" href="zotero.ftl"/>
+		<html:link rel="localization" href="fulltext-plus.ftl"/>
+	</linkset>
+
+	<vbox flex="1" class="ftp-root">
+		<html:div class="ftp-header">
+			<html:div class="ftp-title" data-l10n-id="fulltext-plus-review-heading"/>
+			<html:div id="ftp-progress-area"/>
+			<html:div id="ftp-summary" class="ftp-live"/>
+		</html:div>
+
+		<html:div class="ftp-split">
+			<html:div class="ftp-pane">
+				<html:div class="ftp-table-wrap">
+					<html:table class="ftp-table" id="ftp-sugg-table">
+						<html:colgroup>
+							<html:col style="width: 34px"/>
+							<html:col style="width: 76px"/>
+							<html:col/>
+							<html:col style="width: 62px"/>
+						</html:colgroup>
+						<html:thead>
+							<html:tr>
+								<html:th class="ftp-check"/>
+								<html:th data-l10n-id="fulltext-plus-review-col-severity"/>
+								<html:th data-l10n-id="fulltext-plus-review-col-summary"/>
+								<html:th class="ftp-num" data-l10n-id="fulltext-plus-review-col-confidence"/>
+							</html:tr>
+						</html:thead>
+						<html:tbody id="ftp-sugg-rows"/>
+					</html:table>
+				</html:div>
+			</html:div>
+
+			<html:div class="ftp-pane">
+				<html:div id="ftp-sugg-detail" class="ftp-detail" style="max-height: none; flex: 1 1 auto;"/>
+			</html:div>
+		</html:div>
+
+		<html:div id="ftp-result" class="ftp-result-box"/>
+
+		<html:div class="ftp-buttons">
+			<html:button id="ftp-select-defaults" data-l10n-id="fulltext-plus-review-select-defaults"/>
+			<html:button id="ftp-select-none" data-l10n-id="fulltext-plus-review-select-none"/>
+			<html:span class="ftp-spacer" style="flex: 1"/>
+			<html:button id="ftp-apply" data-l10n-id="fulltext-plus-review-apply" disabled="true"/>
+			<html:button id="ftp-close" data-l10n-id="fulltext-plus-review-close"/>
+		</html:div>
+	</vbox>
+</window>

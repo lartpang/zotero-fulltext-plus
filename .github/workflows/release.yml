@@ -1,0 +1,95 @@
+# Builds the add-on when a GitHub release is published and attaches
+# fulltext-plus-vX.Y.Z.xpi and updates.json to that release. Installed release
+# builds poll .../releases/latest/download/updates.json, so publishing a newer
+# (non-pre-release) release makes Zotero offer the update.
+#
+# Usage: create a release whose tag is a semantic version with a leading "v"
+# (v1.2.3). The tag sets the add-on version, so package.json does not have to
+# be bumped by hand. Pre-release suffixes (-beta.1) are rejected because Zotero
+# expects plain dotted add-on versions.
+# "Run workflow" (workflow_dispatch) rebuilds and re-uploads the asset of an
+# existing release.
+
+name: Release XPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build (e.g. v0.1.0)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Check the tag
+        id: version
+        run: |
+          if ! [[ "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Release tag '$TAG' is not a semantic version like v1.2.3"
+            exit 1
+          fi
+          echo "version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set the add-on version from the tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            pkg.version = process.env.VERSION;
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      - name: Check Zotero API usage
+        run: node scripts/check-api.mjs
+
+      - name: Build
+        # Release builds check for updates at updates.json of the latest release of this repository.
+        run: node scripts/build.mjs --update-url "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/updates.json"
+
+      - name: Name the package
+        id: pkg
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          src="build/fulltext-plus-${VERSION}.xpi"
+          dst="build/fulltext-plus-${TAG}.xpi"
+          test -f "$src"
+          mv "$src" "$dst"
+          unzip -p "$dst" manifest.json | grep -q "\"version\": \"${VERSION}\""
+          echo "file=$dst" >> "$GITHUB_OUTPUT"
+
+      - name: Write the update manifest
+        run: |
+          node scripts/update-manifest.mjs \
+            --xpi "${{ steps.pkg.outputs.file }}" \
+            --link "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/fulltext-plus-${TAG}.xpi" \
+            --out build/updates.json
+          cat build/updates.json
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "${{ steps.pkg.outputs.file }}" build/updates.json --clobber --repo "$GITHUB_REPOSITORY"

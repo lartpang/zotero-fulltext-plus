@@ -1,0 +1,153 @@
+<!-- Fulltext Plus preference pane (XUL default namespace; XHTML elements use the html: prefix).
+     Registered with Zotero.PreferencePanes.register(); each group is a top-level groupbox so that
+     the preferences search can find it. Values are bound with `preference` (full preference names). -->
+<linkset>
+	<html:link rel="localization" href="fulltext-plus.ftl"/>
+</linkset>
+<vbox id="ftp-prefs-root" class="main-section">
+
+	<groupbox id="ftp-pref-sources" aria-labelledby="ftp-pref-sources-h">
+		<label><html:h2 id="ftp-pref-sources-h" data-l10n-id="fulltext-plus-pref-sources-title"/></label>
+		<html:p class="ftp-pref-note" data-l10n-id="fulltext-plus-pref-sources-desc"/>
+		<html:div id="ftp-source-list" class="ftp-source-list"/>
+		<hbox align="center">
+			<button id="ftp-sources-reset" data-l10n-id="fulltext-plus-pref-sources-reset"/>
+		</hbox>
+		<label><html:h3 data-l10n-id="fulltext-plus-pref-other-hosts-title"/></label>
+		<html:p class="ftp-pref-note" data-l10n-id="fulltext-plus-pref-other-hosts-desc"/>
+		<html:div id="ftp-other-hosts" class="ftp-other-hosts"/>
+		<hbox align="center">
+			<button id="ftp-host-rules-reset" data-l10n-id="fulltext-plus-pref-host-rules-reset"/>
+		</hbox>
+		<html:details class="ftp-advanced">
+			<html:summary data-l10n-id="fulltext-plus-pref-rate-advanced"/>
+			<html:textarea id="ftp-host-rules-preview" class="ftp-json" readonly="readonly" spellcheck="false"/>
+		</html:details>
+		<html:p class="ftp-pref-note" data-l10n-id="fulltext-plus-pref-native-note"/>
+		<checkbox data-l10n-id="fulltext-plus-pref-use-translators"
+			preference="extensions.fulltext-plus.useNativeTranslators" native="true"/>
+	</groupbox>
+
+	<groupbox id="ftp-pref-limits" aria-labelledby="ftp-pref-limits-h">
+		<label><html:h2 id="ftp-pref-limits-h" data-l10n-id="fulltext-plus-pref-limits-title"/></label>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-max-items" data-l10n-id="fulltext-plus-pref-max-items"/>
+			<html:input id="ftp-max-items" type="number" min="1" max="64" preference="extensions.fulltext-plus.maxConcurrentItems"/>
+		</html:div>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-max-requests" data-l10n-id="fulltext-plus-pref-max-requests"/>
+			<html:input id="ftp-max-requests" type="number" min="1" max="64" preference="extensions.fulltext-plus.maxConcurrentRequests"/>
+		</html:div>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-per-host" data-l10n-id="fulltext-plus-pref-per-host"/>
+			<html:input id="ftp-per-host" type="number" min="1" max="64" preference="extensions.fulltext-plus.perHostMaxConcurrent"/>
+		</html:div>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-request-timeout" data-l10n-id="fulltext-plus-pref-request-timeout"/>
+			<html:input id="ftp-request-timeout" type="number" min="1000" max="600000" step="1000" preference="extensions.fulltext-plus.requestTimeoutMs"/>
+		</html:div>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-download-timeout" data-l10n-id="fulltext-plus-pref-download-timeout"/>
+			<html:input id="ftp-download-timeout" type="number" min="1000" max="600000" step="1000" preference="extensions.fulltext-plus.downloadTimeoutMs"/>
+		</html:div>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-item-timeout" data-l10n-id="fulltext-plus-pref-item-timeout"/>
+			<html:input id="ftp-item-timeout" type="number" min="1000" max="600000" step="1000" preference="extensions.fulltext-plus.itemTimeoutMs"/>
+		</html:div>
+	</groupbox>
+
+	<groupbox id="ftp-pref-validation" aria-labelledby="ftp-pref-validation-h">
+		<label><html:h2 id="ftp-pref-validation-h" data-l10n-id="fulltext-plus-pref-validation-title"/></label>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-title-accept" data-l10n-id="fulltext-plus-pref-title-accept"/>
+			<html:input id="ftp-title-accept" type="number" min="0" max="100" preference="extensions.fulltext-plus.titleAcceptPercent"/>
+		</html:div>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-title-reject" data-l10n-id="fulltext-plus-pref-title-reject"/>
+			<html:input id="ftp-title-reject" type="number" min="0" max="100" preference="extensions.fulltext-plus.titleRejectPercent"/>
+		</html:div>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-max-candidates" data-l10n-id="fulltext-plus-pref-max-candidates"/>
+			<html:input id="ftp-max-candidates" type="number" min="1" max="30" preference="extensions.fulltext-plus.maxCandidatesPerItem"/>
+		</html:div>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-max-pdf" data-l10n-id="fulltext-plus-pref-max-pdf"/>
+			<html:input id="ftp-max-pdf" type="number" min="1" max="2000" preference="extensions.fulltext-plus.maxPdfMB"/>
+		</html:div>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-attachment-title" data-l10n-id="fulltext-plus-pref-attachment-title"/>
+			<html:input id="ftp-attachment-title" type="text" preference="extensions.fulltext-plus.attachmentTitle"/>
+		</html:div>
+		<checkbox data-l10n-id="fulltext-plus-pref-allow-unverified"
+			preference="extensions.fulltext-plus.allowUnverifiedImport" native="true"/>
+	</groupbox>
+
+	<groupbox id="ftp-pref-contact" aria-labelledby="ftp-pref-contact-h">
+		<label><html:h2 id="ftp-pref-contact-h" data-l10n-id="fulltext-plus-pref-contact-title"/></label>
+		<html:p class="ftp-pref-note" data-l10n-id="fulltext-plus-pref-contact-desc"/>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-contact-email" data-l10n-id="fulltext-plus-pref-contact-email"/>
+			<html:input id="ftp-contact-email" type="text" autocomplete="off" spellcheck="false" preference="extensions.fulltext-plus.contactEmail"/>
+		</html:div>
+		<html:div id="ftp-unpaywall-status" class="ftp-pref-note"/>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-openalex-key" data-l10n-id="fulltext-plus-pref-openalex-key"/>
+			<html:input id="ftp-openalex-key" type="password" autocomplete="off" spellcheck="false" preference="extensions.fulltext-plus.openalexApiKey"/>
+		</html:div>
+		<html:p class="ftp-pref-note" data-l10n-id="fulltext-plus-pref-contact-local-only"/>
+	</groupbox>
+
+	<groupbox id="ftp-pref-metadata" aria-labelledby="ftp-pref-metadata-h">
+		<label><html:h2 id="ftp-pref-metadata-h" data-l10n-id="fulltext-plus-pref-metadata-title"/></label>
+		<checkbox data-l10n-id="fulltext-plus-pref-online-lookup"
+			preference="extensions.fulltext-plus.metadata.onlineLookup" native="true"/>
+		<html:p class="ftp-pref-note" data-l10n-id="fulltext-plus-pref-rules-desc"/>
+		<html:div id="ftp-rule-list" class="ftp-rule-list"/>
+	</groupbox>
+
+	<groupbox id="ftp-pref-folder" aria-labelledby="ftp-pref-folder-h">
+		<label><html:h2 id="ftp-pref-folder-h" data-l10n-id="fulltext-plus-pref-folder-title"/></label>
+		<checkbox data-l10n-id="fulltext-plus-pref-folder-recursive"
+			preference="extensions.fulltext-plus.folder.recursive" native="true"/>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-volume-pages" data-l10n-id="fulltext-plus-pref-volume-pages"/>
+			<html:input id="ftp-volume-pages" type="number" min="5" max="2000" preference="extensions.fulltext-plus.folder.volumeMinPages"/>
+		</html:div>
+	</groupbox>
+
+	<groupbox id="ftp-pref-manual" aria-labelledby="ftp-pref-manual-h">
+		<label><html:h2 id="ftp-pref-manual-h" data-l10n-id="fulltext-plus-pref-manual-title"/></label>
+		<html:p class="ftp-pref-note" data-l10n-id="fulltext-plus-pref-manual-desc"/>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-manual-dir" data-l10n-id="fulltext-plus-pref-manual-dir"/>
+			<html:input id="ftp-manual-dir" type="text" spellcheck="false" preference="extensions.fulltext-plus.manual.downloadDir"/>
+			<button id="ftp-manual-browse" data-l10n-id="fulltext-plus-pref-manual-browse"/>
+		</html:div>
+		<html:p class="ftp-pref-note" data-l10n-id="fulltext-plus-pref-manual-dir-note"/>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-manual-mode" data-l10n-id="fulltext-plus-pref-manual-mode"/>
+			<html:select id="ftp-manual-mode" preference="extensions.fulltext-plus.manual.claimMode">
+				<html:option value="auto" data-l10n-id="fulltext-plus-pref-manual-mode-auto"/>
+				<html:option value="ask" data-l10n-id="fulltext-plus-pref-manual-mode-ask"/>
+			</html:select>
+		</html:div>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-manual-poll" data-l10n-id="fulltext-plus-pref-manual-poll"/>
+			<html:input id="ftp-manual-poll" type="number" min="500" max="60000" step="500" preference="extensions.fulltext-plus.manual.pollIntervalMs"/>
+		</html:div>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-manual-batch" data-l10n-id="fulltext-plus-pref-manual-batch"/>
+			<html:input id="ftp-manual-batch" type="number" min="1" max="20" preference="extensions.fulltext-plus.manual.openBatchSize"/>
+		</html:div>
+		<html:div class="ftp-pref-row">
+			<html:label for="ftp-manual-days" data-l10n-id="fulltext-plus-pref-manual-scan-days"/>
+			<html:input id="ftp-manual-days" type="number" min="1" max="365" preference="extensions.fulltext-plus.manual.scanDays"/>
+		</html:div>
+	</groupbox>
+
+	<groupbox id="ftp-pref-debug" aria-labelledby="ftp-pref-debug-h">
+		<label><html:h2 id="ftp-pref-debug-h" data-l10n-id="fulltext-plus-pref-debug-title"/></label>
+		<checkbox data-l10n-id="fulltext-plus-pref-debug-log"
+			preference="extensions.fulltext-plus.debugLog" native="true"/>
+	</groupbox>
+</vbox>

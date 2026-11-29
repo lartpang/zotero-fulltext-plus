@@ -1,0 +1,19 @@
+{
+  "manifest_version": 2,
+  "name": "Fulltext Plus",
+  "version": "0.0.0",
+  "description": "Parallel, cancellable full-text finder, citation-metadata checker and local-folder PDF matcher for Zotero 10.",
+  "author": "Fulltext Plus",
+  "icons": {
+    "48": "content/icons/icon.svg",
+    "96": "content/icons/icon.svg"
+  },
+  "applications": {
+    "zotero": {
+      "id": "fulltext-plus@fulltext-plus.local",
+      "strict_min_version": "10.0",
+      "strict_max_version": "10.0.*",
+      "update_url": "https://localhost/fulltext-plus/updates.json"
+    }
+  }
+}
