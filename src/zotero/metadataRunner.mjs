@@ -6,6 +6,7 @@ import { Zotero, clock, log, logError, l10n, notify, batches, getHttp, getSchema
 import { readRawPrefs, getSettings } from './prefs.mjs';
 import { toSnapshot, describeItem } from './snapshot.mjs';
 import { openMetadataReview } from './dialogs.mjs';
+import { libraryWriteState, WRITE_STATE } from './libraryState.mjs';
 import { ITEM_STATUS } from '../core/types.mjs';
 import * as textLib from '../core/text.mjs';
 import * as idsLib from '../core/ids.mjs';
@@ -110,7 +111,15 @@ export async function runMetadataCheck(zItems) {
 
   function deliver(suggestions) {
     for (const sg of suggestions) byId.set(sg.id, sg);
-    result = { suggestions: suggestions.map((s) => ({ ...s })) };
+    // Suggestions for items of a read-only library (library.editable false) are flagged up front: the window shows
+    // them without a tick box and applying one is refused by the writer in any case.
+    const readOnlyKeys = new Set();
+    for (const [key, snap] of snaps) {
+      if (libraryWriteState(snap.libraryID, Zotero) === WRITE_STATE.READ_ONLY) readOnlyKeys.add(key);
+    }
+    result = {
+      suggestions: suggestions.map((s) => (readOnlyKeys.has(s.itemKey) ? { ...s, readOnly: true, defaultChecked: false } : { ...s })),
+    };
     for (const fn of [...resultListeners]) {
       try { fn(result); } catch (e) { /* window closed */ }
     }
@@ -216,7 +225,8 @@ export async function runMetadataCheck(zItems) {
         }
         results.push({
           itemKey, label: describeItem(snap), ok: res.ok, skipped: res.skipped || [],
-          message: res.message || '', suggestionIds: list.map((s) => s.id),
+          message: res.message || '', messageId: res.messageId || '', readOnly: !!res.readOnly,
+          suggestionIds: list.map((s) => s.id),
           // appliedIds (partialIds included) reached the item; droppedIds lost every change to a conflict
           ...applyOutcome(plan, !!res.ok),
         });

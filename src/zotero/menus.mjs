@@ -23,10 +23,22 @@ function regularItems(context) {
 }
 
 function selectedCollection(context) {
-  const rows = context.collectionTreeRows || [];
-  if (rows.length !== 1) return null;
-  const row = rows[0];
-  return row && row.isCollection && row.isCollection() ? row.ref : null;
+  const rows = context.collectionTreeRows;
+  if (Array.isArray(rows)) {
+    if (rows.length !== 1) return null;
+    const row = rows[0];
+    return row && row.isCollection && row.isCollection() ? row.ref : null;
+  }
+  // Zotero 8/9 (untested, inferred from the developer notes): the menu context may lack the plural rows
+  // that Zotero 10 provides. Ask the pane for the selected collections instead; never read the singular
+  // accessor, which throws in Zotero 10.
+  try {
+    const pane = Zotero.getActiveZoteroPane();
+    const cols = pane && typeof pane.getSelectedCollections === 'function' ? pane.getSelectedCollections() : [];
+    return Array.isArray(cols) && cols.length === 1 ? cols[0] : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 /**
@@ -89,8 +101,18 @@ export function openSettings() {
 /** @returns {string[]} registered menu IDs */
 export function registerMenus() {
   const ids = [];
+  // Feature check: the plugin accepts any Zotero 10.x, so a later minor release must not break startup.
+  if (!Zotero.MenuManager || typeof Zotero.MenuManager.registerMenu !== 'function') {
+    logError(new Error('Fulltext Plus: Zotero.MenuManager.registerMenu is not available in this Zotero version; menus are not added'));
+    return ids;
+  }
   const reg = (opts) => {
-    const id = Zotero.MenuManager.registerMenu({ pluginID: PLUGIN_ID, ...opts });
+    let id = null;
+    try {
+      id = Zotero.MenuManager.registerMenu({ pluginID: PLUGIN_ID, ...opts });
+    } catch (e) {
+      logError(e);
+    }
     if (id) ids.push(id);
     else logError(new Error('Fulltext Plus: menu ' + opts.menuID + ' was rejected by MenuManager'));
   };

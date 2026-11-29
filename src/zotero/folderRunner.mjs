@@ -6,6 +6,7 @@ import { Zotero, log, logError, l10n, notify, batches, getPdf, getImporter, open
 import { readRawPrefs } from './prefs.mjs';
 import { toSnapshot, describeItem } from './snapshot.mjs';
 import { openFolderMatch } from './dialogs.mjs';
+import { splitByLibraryWritable, readOnlyMessage, isReadOnlyError } from './libraryState.mjs';
 import { collectionItems } from './collectionScope.mjs';
 import { ITEM_STATUS, PREF_PREFIX } from '../core/types.mjs';
 import * as textLib from '../core/text.mjs';
@@ -60,7 +61,8 @@ async function pickFolder(lastDir) {
 export async function collectScopeItems({ collection, recursive = false } = {}) {
   if (collection) return collectionItems(collection, { recursive });
   const pane = Zotero.getActiveZoteroPane();
-  const libs = pane ? pane.getSelectedLibraryIDs() : [];
+  // getSelectedLibraryIDs is new in Zotero 10; on Zotero 8/9 fall back to "My Library".
+  const libs = pane && typeof pane.getSelectedLibraryIDs === 'function' ? pane.getSelectedLibraryIDs() : [];
   const libraryID = libs.length ? libs[0] : Zotero.Libraries.userLibraryID;
   const all = await Zotero.Items.getAll(libraryID, true);
   return all.filter((it) => it.isRegularItem());
@@ -90,6 +92,9 @@ export async function runFolderMatch({ items: zItems }) {
   const attachmentTitle = raw.attachmentTitle || 'Full Text PDF';
   const snaps = new Map();
   for (const it of regular) snaps.set(it.key, toSnapshot(it, { Zotero }));
+  // libraryID -> 'read-only' | 'files-read-only' for libraries that do not allow attaching files
+  const libraryStates = new Map();
+  for (const { snap, state } of splitByLibraryWritable([...snaps.values()], Zotero).blocked) libraryStates.set(snap.libraryID, state);
 
   const batch = batches.create({
     kind: 'folder',
@@ -196,6 +201,8 @@ export async function runFolderMatch({ items: zItems }) {
     items: [...snaps.values()].map((s) => ({
       key: s.key, itemID: s.itemID, label: describeItem(s),
       hasPdf: s._attachments.some((a) => a.contentType === 'application/pdf'),
+      // 'read-only' | 'files-read-only' | '' : the match table flags these items and leaves them unticked
+      readOnly: libraryStates.get(s.libraryID) || '',
     })),
     subscribe: (fn) => batch.subscribe(fn),
     cancel: () => batch.cancel(),
@@ -226,8 +233,15 @@ export async function runFolderMatch({ items: zItems }) {
               : await importer.attachLocalFile(snap.itemID, sel.path, { title: attachmentTitle });
             out.ok = true;
           } catch (e) {
-            logError(e);
-            out.message = String(e && e.message || e);
+            if (isReadOnlyError(e)) {
+              // a library that does not allow attaching files: a clear message instead of the raw import error
+              const m = readOnlyMessage(e.state);
+              out.readOnly = e.state;
+              out.message = await l10n(m.messageId, m.messageArgs);
+            } else {
+              logError(e);
+              out.message = String(e && e.message || e);
+            }
           }
         }
         results.push(out);

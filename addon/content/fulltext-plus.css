@@ -159,7 +159,7 @@ textarea.ftp-json[data-invalid="true"] { outline: 2px solid var(--ftp-bad); }
 .ftp-manual-pending { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .ftp-manual-unclaimed-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 3px 0; }
 #ftp-manual-rows tr[data-drop="true"] { outline: 2px dashed SelectedItem; outline-offset: -2px; }
-#ftp-manual-rows tr[data-status="skipped"] td:first-child, #ftp-manual-rows tr[data-status="attached"] td:first-child { color: var(--ftp-muted); }
+#ftp-manual-rows tr[data-status="skipped"] td:first-child, #ftp-manual-rows tr[data-status="attached"] td:first-child, #ftp-manual-rows tr[data-status="read-only"] td:first-child { color: var(--ftp-muted); }
 #ftp-manual-message[hidden], #ftp-manual-unclaimed[hidden] { display: none; }
 
 /* ---- request rates in the settings pane ---------------------------------------------------------------------- */

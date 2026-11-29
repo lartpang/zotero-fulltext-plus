@@ -95,6 +95,11 @@
       "src": "app:chrome/content/zotero/xpcom/data/libraries.js:28"
     },
     {
+      "api": "Zotero.Libraries.get",
+      "src": "app:chrome/content/zotero/xpcom/data/libraries.js:174",
+      "note": "returns the Zotero.Library or false; used with library.editable / library.filesEditable. The deprecated Zotero.Libraries.isEditable / isFilesEditable are not used"
+    },
+    {
       "api": "Zotero.Items.get",
       "src": "app:chrome/content/zotero/xpcom/data/dataObjects.js:105"
     },
@@ -323,6 +328,16 @@
       "api": "item.deleted",
       "src": "app:chrome/content/zotero/xpcom/data/dataObject.js:109",
       "note": "boolean accessor (trash flag), read only"
+    },
+    {
+      "api": "library.editable",
+      "src": "app:chrome/content/zotero/xpcom/data/library.js:214-221",
+      "note": "Zotero.Library.prototype accessor, read only; false = read-only library (nothing in it can be changed)"
+    },
+    {
+      "api": "library.filesEditable",
+      "src": "app:chrome/content/zotero/xpcom/data/library.js:214-221",
+      "note": "Zotero.Library.prototype accessor, read only; false = items editable but files cannot be added or changed"
     }
   ],
   "platform": [
@@ -468,6 +483,11 @@
       "api": "Zotero.CollectionTreeRow",
       "src": "app:chrome/content/zotero/xpcom/collectionTreeRow.js:27",
       "note": "smoke.js checks the menu-context row API (isCollection/ref)"
+    },
+    {
+      "api": "Zotero.Library",
+      "src": "app:chrome/content/zotero/xpcom/data/library.js:26",
+      "note": "smoke.js looks up the editable / filesEditable accessors on Zotero.Library.prototype"
     }
   ]
 }

@@ -9,8 +9,22 @@
 import { FtpError, ERROR_CODE } from '../core/types.mjs';
 import { markOfficialURL } from '../core/rank.mjs';
 import { sanitizeStoredURL } from '../core/ids.mjs';
+import { libraryWriteState, readOnlyMessage, WRITE_STATE } from './libraryState.mjs';
 
 export const TEMP_SUBDIR = 'fulltext-plus';
+
+/**
+ * Thrown (before anything is written) when the parent's library does not allow adding files:
+ * `state` is 'read-only' (library.editable false) or 'files-read-only' (library.filesEditable false).
+ * Callers turn it into the Fluent message of readOnlyMessage(state) instead of "import failed: <raw error>".
+ */
+export class ReadOnlyLibrary extends FtpError {
+  constructor(state, libraryID) {
+    super(ERROR_CODE.READ_ONLY_LIBRARY, readOnlyMessage(state).message);
+    this.state = state === WRITE_STATE.FILES_READ_ONLY ? WRITE_STATE.FILES_READ_ONLY : WRITE_STATE.READ_ONLY;
+    this.libraryID = libraryID;
+  }
+}
 
 /** Thrown when the parent item already has a PDF/EPUB at import time. */
 export class AlreadyHasFulltext extends FtpError {
@@ -83,6 +97,12 @@ export function createImporter({ Zotero, IOUtils, PathUtils, pdf, attachmentTitl
     return parent;
   }
 
+  /** Refuses (ReadOnlyLibrary) when the parent's library is read-only or does not allow file changes. */
+  function assertWritable(parent) {
+    const state = libraryWriteState(parent.libraryID, Zotero);
+    if (state !== WRITE_STATE.OK) throw new ReadOnlyLibrary(state, parent.libraryID);
+  }
+
   /** PDF or EPUB attachment present (same notion of "has full text" as Zotero's own Find Available PDF). */
   function hasFulltext(parent) {
     const types = Zotero.Attachments.FIND_AVAILABLE_FILE_TYPES || ['application/pdf', 'application/epub+zip'];
@@ -125,6 +145,7 @@ export function createImporter({ Zotero, IOUtils, PathUtils, pdf, attachmentTitl
   function attachPdf(parentItemID, bytes, { title, sourceURL, fileBaseName, onlyIfNoFulltext = true, officialFrom, beforeImport } = {}) {
     return withParentLock(parentItemID, async () => {
       const parent = parentOf(parentItemID);
+      assertWritable(parent);
       if (onlyIfNoFulltext && hasFulltext(parent)) throw new AlreadyHasFulltext();
       if (beforeImport) await beforeImport(parent);
       const path = await writeTemp(bytes);
@@ -140,6 +161,7 @@ export function createImporter({ Zotero, IOUtils, PathUtils, pdf, attachmentTitl
   function attachLocalFile(parentItemID, path, { title, onlyIfNoFulltext = false } = {}) {
     return withParentLock(parentItemID, async () => {
       const parent = parentOf(parentItemID);
+      assertWritable(parent);
       if (onlyIfNoFulltext && hasFulltext(parent)) throw new AlreadyHasFulltext();
       // importFromFile copies (no moveFile) and applies a valid file name
       return importFile(parent, path, { title });
@@ -152,6 +174,7 @@ export function createImporter({ Zotero, IOUtils, PathUtils, pdf, attachmentTitl
       throw new FtpError(ERROR_CODE.VALIDATION_UNAVAILABLE, 'PDF slicing is not available');
     }
     const parent = parentOf(parentItemID);
+    assertWritable(parent); // fail before the (slow) slicing; checked again inside the lock below
     if (onlyIfNoFulltext && hasFulltext(parent)) throw new AlreadyHasFulltext();
     const source = await IOUtils.read(path); // read only
     const sliced = await pdf.slicePages(source, startIndex, endIndex);
@@ -164,6 +187,7 @@ export function createImporter({ Zotero, IOUtils, PathUtils, pdf, attachmentTitl
     // slicing happens outside the lock (slow, no Zotero state); the check, temp file and import run inside it
     return withParentLock(parentItemID, async () => {
       const locked = parentOf(parentItemID);
+      assertWritable(locked);
       if (onlyIfNoFulltext && hasFulltext(locked)) throw new AlreadyHasFulltext();
       const tmp = await writeTemp(sliced);
       try {

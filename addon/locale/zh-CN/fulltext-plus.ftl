@@ -156,6 +156,8 @@ fulltext-plus-review-diff-extra = Extra（追加）
 fulltext-plus-review-evidence = 证据
 fulltext-plus-review-state-partial = 部分应用
 fulltext-plus-review-state-skipped = 已跳过（冲突）
+fulltext-plus-review-read-only-library = 只读群组库，不能修改引用信息。
+fulltext-plus-review-read-only-tag = 只读库
 fulltext-plus-review-conflict-tip = 未应用：{ $field } 保留了建议“{ $kept }”给出的“{ $keptValue }”，没有写入“{ $droppedValue }”。
 fulltext-plus-review-conflict-tip-invalid = 未应用：{ $field } 不属于最终的条目类型，“{ $droppedValue }”没有写入。
 fulltext-plus-review-result = 已应用到 { $ok } 个条目，{ $failed } 个条目被跳过或失败。可在 Zotero 中用“撤销”还原。
@@ -177,6 +179,7 @@ fulltext-plus-folder-select-none = 全部取消
 fulltext-plus-folder-attach = 挂载所选
 fulltext-plus-folder-close = 关闭
 fulltext-plus-folder-no-item = （不指定条目）
+fulltext-plus-folder-read-only-tag = 只读库
 fulltext-plus-folder-pages-to = 至
 fulltext-plus-folder-volume-pages = 论文集整卷，共 { $pages } 页：每篇论文一行
 fulltext-plus-fstatus-matched = 已匹配
@@ -265,6 +268,10 @@ fulltext-plus-core-status-cancelled = 已取消。
 fulltext-plus-core-skip-not-regular = 不是常规条目，已跳过。
 fulltext-plus-core-skip-has-official = 已有官方版本。
 fulltext-plus-core-skip-has-pdf = 条目已有 PDF。
+fulltext-plus-core-skip-read-only-library = { $state ->
+        [files-read-only] 这个群组库不允许添加或修改文件，不能挂载 PDF。
+       *[read-only] 只读群组库：你没有修改这个群组库的权限，不能挂载 PDF。
+    }
 fulltext-plus-core-pdf-too-small = 文件过小，不是有效的 PDF。
 fulltext-plus-core-not-pdf = 不是 PDF（内容类型：{ $contentType }）。
 fulltext-plus-core-imported-unverified = PDF 校验不可用，已在未校验的情况下挂载。
@@ -312,6 +319,8 @@ fulltext-plus-manual-status-waiting = 等待
 fulltext-plus-manual-status-attached = 已挂载
 fulltext-plus-manual-status-pending = 待确认
 fulltext-plus-manual-status-skipped = 已跳过
+fulltext-plus-manual-status-read-only = 只读库
+fulltext-plus-manual-remove = 移除
 fulltext-plus-manual-open = 打开
 fulltext-plus-manual-skip = 标记为已处理/跳过
 fulltext-plus-manual-restore = 恢复

@@ -9,7 +9,8 @@
 // Lives in its own module because it is larger than the other runners and, unlike them, is exercised by unit tests
 // through injected IOUtils/PathUtils/matcher; the Zotero-bound glue is in manualRunner.mjs.
 
-import { ATTEMPT_OUTCOME, ITEM_STATUS, MESSAGE_ID, PREF_DEFAULTS } from '../core/types.mjs';
+import { ATTEMPT_OUTCOME, ERROR_CODE, ITEM_STATUS, MESSAGE_ID, PREF_DEFAULTS } from '../core/types.mjs';
+import { readOnlyMessage, WRITE_STATE } from './libraryState.mjs';
 
 // ---- preferences (defaults live in src/core/types.mjs PREF_DEFAULTS; this is the manual.* view of them) -------
 
@@ -37,6 +38,7 @@ export const ENTRY_STATUS = Object.freeze({
   ATTACHED: 'attached',
   PENDING: 'pending',     // a downloaded file probably belongs here; waits for the user's confirmation
   SKIPPED: 'skipped',
+  READ_ONLY: 'read-only', // the item's library does not allow attaching files: never matched, never retried
 });
 export const MAX_QUEUE = 500;
 const STATUS_VALUES = new Set(Object.values(ENTRY_STATUS));
@@ -93,7 +95,7 @@ export function parseQueue(json, now = 0) {
 /** At most `max` entries; when over the limit the oldest finished/skipped ones go first, waiting ones last. */
 export function trimQueue(entries, max = MAX_QUEUE) {
   if (entries.length <= max) return entries.slice();
-  const rank = (e) => (e.status === ENTRY_STATUS.ATTACHED ? 0 : e.status === ENTRY_STATUS.SKIPPED ? 1 : 2);
+  const rank = (e) => (e.status === ENTRY_STATUS.ATTACHED ? 0 : e.status === ENTRY_STATUS.SKIPPED || e.status === ENTRY_STATUS.READ_ONLY ? 1 : 2);
   const drop = new Set(
     entries.map((e, i) => ({ i, r: rank(e), t: e.addedAt }))
       .sort((a, b) => a.r - b.r || a.t - b.t || a.i - b.i)
@@ -374,7 +376,9 @@ const unclaimedMessage = (kind, extra = {}) => {
     case 'not-pdf': return { messageId: MESSAGE_ID.NOT_PDF, messageArgs: { contentType: 'unknown' }, message: 'not a PDF' };
     case 'scanned': return { messageId: MESSAGE_ID.SCANNED_NO_TEXT, message: 'no extractable text (scan?)' };
     case 'too-large': return { messageId: 'fulltext-plus-manual-too-large', message: 'file too large' };
-    case 'error': return { messageId: '', message: extra.message || 'could not read the file' };
+    case 'error': return {
+      messageId: extra.messageId || '', messageArgs: extra.messageArgs, message: extra.message || 'could not read the file',
+    };
     default: return { messageId: 'fulltext-plus-manual-no-match', message: 'no waiting item matches this file' };
   }
 };
@@ -506,9 +510,33 @@ export function createManualController(deps) {
     }
   };
 
+  // deps.writeState(entry) -> 'ok'|'read-only'|'files-read-only' (optional; absent = every library accepts files)
+  const writeStateOf = (entry) => (typeof deps.writeState === 'function' ? deps.writeState(entry) : WRITE_STATE.OK);
+
+  /** The entry's library does not accept files: it leaves the waiting set (no matching, no retries) until that changes. */
+  function markReadOnly(key) {
+    const p = pending.get(key);
+    queue.setStatus(key, ENTRY_STATUS.READ_ONLY);
+    pending.delete(key);
+    // a file that was waiting for confirmation on this row is offered again under the unclaimed files
+    if (p) addUnclaimed(p.path, p.mtime, 'none');
+  }
+
+  /** Waiting entries of read-only libraries become 'read-only'; 'read-only' ones whose library is writable again wait again. */
+  function syncWriteStates() {
+    if (typeof deps.writeState !== 'function') return;
+    for (const e of [...queue.entries()]) {
+      const key = queueKey(e);
+      const state = writeStateOf(e);
+      if (state !== WRITE_STATE.OK && (e.status === ENTRY_STATUS.WAITING || e.status === ENTRY_STATUS.PENDING)) markReadOnly(key);
+      else if (state === WRITE_STATE.OK && e.status === ENTRY_STATUS.READ_ONLY) queue.setStatus(key, ENTRY_STATUS.WAITING);
+    }
+  }
+
   function refresh() {
     const removed = queue.prune((e) => deps.resolveItem(e));
     for (const key of removed) { pending.delete(key); opened.delete(key); }
+    syncWriteStates();
     if (!queue.active().length) stopWatching();
     emit();
     return removed;
@@ -544,6 +572,14 @@ export function createManualController(deps) {
         queue.remove(key);
         pending.delete(key);
         return { ok: false, removed: true, message: String(e.message) };
+      }
+      if (e && e.code === ERROR_CODE.READ_ONLY_LIBRARY) {
+        // the library does not accept files (any more): the row says so and is not retried; the file stays where it is
+        debug(fileLabel(path) + ' not attached to ' + key + ' (' + e.state + ')');
+        if (queue.get(key)) queue.setStatus(key, ENTRY_STATUS.READ_ONLY);
+        pending.delete(key);
+        if (mtime !== undefined) watcher.markProcessed(path, mtime);
+        return { ok: false, readOnly: true, ...readOnlyMessage(e.state) };
       }
       return { ok: false, message: String(e && e.message || e) };
     }
@@ -585,9 +621,9 @@ export function createManualController(deps) {
         debug(fileLabel(f.path) + ' -> attached to ' + decision.itemKey + ' (score ' + decision.score.toFixed(2) + ')');
         return 'attached';
       }
-      addUnclaimed(f.path, f.mtime, 'error', { message: res.message });
+      addUnclaimed(f.path, f.mtime, 'error', { message: res.message, messageId: res.messageId, messageArgs: res.messageArgs });
       watcher.markProcessed(f.path, f.mtime);
-      debug(fileLabel(f.path) + ' -> unclaimed (attach failed)');
+      debug(fileLabel(f.path) + ' -> unclaimed (attach failed' + (res.readOnly ? ': read-only library' : '') + ')');
       return 'unclaimed';
     }
     if (decision.action === 'ask') {
@@ -613,6 +649,14 @@ export function createManualController(deps) {
   async function attachFile(entryKey, path, { force = false } = {}) {
     const entry = queue.get(entryKey);
     if (!entry) return { ok: false, message: 'unknown queue entry' };
+    // a dropped or assigned file for an item whose library does not accept files: say so before reading anything
+    const state = writeStateOf(entry);
+    if (state !== WRITE_STATE.OK) {
+      if (entry.status !== ENTRY_STATUS.READ_ONLY) markReadOnly(entryKey);
+      emit();
+      return { ok: false, readOnly: true, ...readOnlyMessage(state) };
+    }
+    if (entry.status === ENTRY_STATUS.READ_ONLY) queue.setStatus(entryKey, ENTRY_STATUS.WAITING); // writable again
     let st;
     try { st = await IOUtils.stat(path); } catch (e) { return { ok: false, message: 'file not found' }; }
     if (!/\.pdf$/i.test(path)) return { ok: false, notPdf: true, message: 'not a PDF file name' };
@@ -646,6 +690,8 @@ export function createManualController(deps) {
     /** Called by the find-full-text runner for every finished item. */
     addResult(result, snap) {
       if (!shouldQueue(result) || !snap) return false;
+      // a library that does not accept files has nothing to wait for
+      if (writeStateOf({ libraryID: snap.libraryID, itemKey: snap.key }) !== WRITE_STATE.OK) return false;
       const doi = (deps.ids && typeof deps.ids.extractIdentifiers === 'function' && deps.ids.extractIdentifiers(snap).doi) || null;
       const e = queue.upsert({
         libraryID: snap.libraryID, itemKey: snap.key, title: snap.title || '',
@@ -825,6 +871,11 @@ export function createManualController(deps) {
       if (res.ok) {
         pending.delete(hostKey);
         if (hostKey !== candidateKey && queue.get(hostKey)) queue.setStatus(hostKey, ENTRY_STATUS.WAITING);
+      } else if (res.readOnly) {
+        // the chosen item cannot take the file: the host row waits again and the file is listed as unclaimed
+        pending.delete(hostKey);
+        if (hostKey !== candidateKey && queue.get(hostKey)) queue.setStatus(hostKey, ENTRY_STATUS.WAITING);
+        addUnclaimed(p.path, p.mtime, 'error', { message: res.message, messageId: res.messageId, messageArgs: res.messageArgs });
       }
       if (!queue.active().length) stopWatching();
       emit();

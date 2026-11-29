@@ -5,7 +5,11 @@
 // append extra lines -> saveTx. Nothing is mutated before all checks pass, so a refused plan leaves the
 // cached item untouched. Fields that the type change would drop are always preserved in `extra`.
 
+import { libraryWriteState, WRITE_STATE } from './libraryState.mjs';
+
 export const UNDO_ACTION_ID = 'fulltext-plus-undo-metadata';
+/** Fluent message shown when an item's library is read-only (library.editable is false). */
+export const READ_ONLY_MESSAGE_ID = 'fulltext-plus-review-read-only-library';
 
 function splitLines(extra) {
   return String(extra || '').split(/\r?\n/);
@@ -48,6 +52,11 @@ export function createMetadataWriter({ Zotero }) {
     const item = resolveItem(plan, ctx.libraryID);
     if (!item) return { ok: false, skipped: ['item-not-found'], message: 'item not found: ' + plan.itemKey };
     if (!item.isRegularItem()) return { ok: false, skipped: ['not-regular-item'], message: 'not a regular item' };
+    // A read-only group library cannot be changed: stop here with a clear reason instead of a raw save error.
+    // ('files-read-only' libraries still allow editing fields.)
+    if (libraryWriteState(item.libraryID, Zotero) === WRITE_STATE.READ_ONLY) {
+      return { ok: false, skipped: [], readOnly: true, message: 'read-only library: citation metadata cannot be changed', messageId: READ_ONLY_MESSAGE_ID };
+    }
 
     // 1. preconditions: every value the plan was computed from must still hold
     const stale = [];

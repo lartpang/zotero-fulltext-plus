@@ -1,8 +1,8 @@
 {
   "name": "zotero-fulltext-plus",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "private": true,
-  "description": "Fulltext Plus: parallel, cancellable full-text finder and citation-metadata checker for Zotero 10",
+  "description": "Fulltext Plus: parallel, cancellable full-text finder and citation-metadata checker for Zotero",
   "license": "AGPL-3.0-or-later",
   "engines": { "node": ">=20" },
   "scripts": {

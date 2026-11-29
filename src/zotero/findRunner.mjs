@@ -7,6 +7,7 @@ import { readRawPrefs, getSettings } from './prefs.mjs';
 import { createZoteroNative } from './native.mjs';
 import { toSnapshot, describeItem } from './snapshot.mjs';
 import { AlreadyHasFulltext } from './importer.mjs';
+import { splitByLibraryWritable, readOnlyFindResult, readOnlyMessage, isReadOnlyError } from './libraryState.mjs';
 import { openBatchWindow, openWindowCount } from './dialogs.mjs';
 import { getManual } from './manualRunner.mjs';
 import { createRejectedStore } from './batchState.mjs';
@@ -126,7 +127,10 @@ export async function runFind(zItems, { mode = 'missing-only' } = {}) {
           const attachmentID = await importAccepted(r);
           result = { ...r, attachmentID, accepted: stripBytes(r.accepted) };
         } catch (e) {
-          if (e && e.skipped) {
+          if (isReadOnlyError(e)) {
+            // the library turned read-only after the pre-check (or the PDF was found before it was): say so, not "import failed"
+            result = { ...r, status: ITEM_STATUS.SKIPPED, accepted: undefined, ...readOnlyMessage(e.state) };
+          } else if (e && e.skipped) {
             result = { ...r, status: ITEM_STATUS.SKIPPED, accepted: undefined, message: 'already has full text', messageId: 'fulltext-plus-msg-already-has-fulltext', messageArgs: undefined };
           } else {
             logError(e);
@@ -174,7 +178,9 @@ export async function runFind(zItems, { mode = 'missing-only' } = {}) {
   async function execute(keys) {
     const controller = createCancelController();
     batch.setCancelHandler(() => controller.abort());
-    const list = keys.map((k) => snaps.get(k)).filter(Boolean);
+    // Items in a library that does not allow attaching files are answered right away: no request is sent for them
+    const { writable: list, blocked } = splitByLibraryWritable(keys.map((k) => snaps.get(k)).filter(Boolean), Zotero);
+    for (const { snap, state } of blocked) applyResult(readOnlyFindResult(snap.key, state));
 
     const limiter = createHostLimiter({
       maxConcurrent: settings.maxConcurrentRequests,
@@ -233,6 +239,10 @@ export async function runFind(zItems, { mode = 'missing-only' } = {}) {
         });
         return { ok: true };
       } catch (e) {
+        if (isReadOnlyError(e)) {
+          const m = readOnlyMessage(e.state);
+          return { ok: false, message: await l10n(m.messageId, m.messageArgs) };
+        }
         logError(e);
         return { ok: false, message: String(e && e.message || e) };
       }

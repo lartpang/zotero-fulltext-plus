@@ -1,121 +1,146 @@
-# Fulltext Plus
+<p align="center">
+  <img src="addon/content/icons/icon.svg" width="112" height="112" alt="Fulltext Plus logo">
+</p>
 
-A Zotero 10 plugin that finds PDFs in parallel with real timeouts, checks citation metadata, and attaches PDFs you downloaded yourself.
+<h1 align="center">Fulltext Plus</h1>
 
-Fulltext Plus 是一个 Zotero 10 插件，用来增强 Zotero 自带的“查找可用 PDF”：多条目并行查找，超时就真正中止，不会因为一个站点卡住而拖住整批。插件还能检查、修正引用信息，并把手动下载的 PDF 自动挂到对应条目上。
+<p align="center">
+  English · <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-## 功能
+Fulltext Plus is a Zotero plugin. It is tested on Zotero 10. It installs on Zotero 8 and 9, but it is not tested there. It improves Zotero's "Find Available PDF".
 
-### 查找全文
+- It searches many items at the same time.
+- Every request has a real timeout. One slow site does not block the whole batch.
+- It checks and fixes citation metadata.
+- It attaches PDFs that you download yourself.
 
-- 保留 Zotero 原生的查找来源，包括 DOI 页面、URL 字段、Zotero 开放获取服务，以及在 `extensions.zotero.findPDFs.resolvers` 里配置的自定义来源。
-- 新增以下来源：ACL Anthology（按编号或按标题）、arXiv、OpenAlex、Unpaywall，以及 DOI 落地页上的 `citation_pdf_url`。
-- 并发控制：
-  - 可以设置同时处理的条目数，也可以给每个站点单独设置同时请求数和最小间隔。
-  - 每个请求都有超时，到时直接中止，整批任务也可以随时取消。
-- 来源可以开关，也可以拖动调整顺序。官方版本优先，例如 ACL 论文优先取 aclanthology.org，而不是 arXiv 或机构仓库里的副本。
-- PDF 挂载前会先核对首页标题，和条目对不上的不挂。
-- “添加官方版本（只新增）”：给已经挂着预印本的条目补一份官方 PDF，原来的附件不删。
+## Features
 
-### 手动下载
+### Find full text
 
-- 遇到人机验证或付费墙的条目，会进入“手动下载”队列。队列里每条都可以点“打开”，在默认浏览器里打开论文页。
-- 插件会监视配置中设置的下载文件夹。新下载的 PDF 会按首页的标题、DOI 和 arXiv 编号，自动认领到队列里对应的条目；拿不准的条目会标为“待确认”。
-- 也可以把 PDF 拖到队列中的某一行，直接挂到这条文献上。
-- 队列会保存下来，关掉 Zotero 后可以接着处理。
+- It keeps Zotero's own sources: the DOI page, the URL field, Zotero's open-access service, and your custom resolvers in `extensions.zotero.findPDFs.resolvers`.
+- It adds new sources: ACL Anthology (by ID or by title), arXiv, OpenAlex, Unpaywall, and `citation_pdf_url` on DOI landing pages.
+- Concurrency control:
+  - You set how many items run at the same time.
+  - You set the number of parallel requests and the minimum interval for each site.
+  - Every request has a timeout. When it expires, the request stops. You can cancel a whole batch at any time.
+- You can turn sources on or off. You can drag them to change their order.
+- The official version comes first. For example, ACL papers come from aclanthology.org, not from arXiv or a repository copy.
+- Before it attaches a PDF, the plugin checks the title on the first page. If the title does not match, it does not attach the file.
+- "Add Official Version (Add Only)" adds the official PDF to an item that only has a preprint. It keeps the old attachment.
 
-### 引用信息检查
+### Manual download
 
-13 条规则，覆盖这些常见问题：
+- Some items hit a bot check or a paywall. They go to the "Manual download" queue.
+- Click "Open" on a row. The paper page opens in your default browser.
+- The plugin watches your download folder. When a new PDF arrives, it reads the title, DOI, and arXiv ID on the first page. Then it attaches the file to the matching item in the queue.
+- If the match is not certain, the row shows "To confirm".
+- You can also drag a PDF onto a row to attach it to that item.
+- The queue is saved. You can continue after you restart Zotero.
 
-- DOI 缺失、DOI 配错（例如书籍条目配成了书评的 DOI）；
-- arXiv 论文的条目类型不对；
-- 会议论文被标成期刊文章（ICWSM、LREC、CLEF working notes、ACL 等）；
-- 数据集、网页、学位论文的条目类型不对；
-- 缺少会议名；
-- 预印本已经正式发表。
+### Citation metadata check
 
-规则只给出建议，勾选确认后才写入，写入后可以撤销。被覆盖的旧值会保存在“其他”（extra）字段里。
+There are 13 rules. They cover these common problems:
 
-### 从文件夹挂载
+- A missing DOI, or a wrong DOI (for example, a book that has the DOI of a book review).
+- An arXiv paper with the wrong item type.
+- A conference paper saved as a journal article (ICWSM, LREC, CLEF working notes, ACL, and others).
+- A dataset, web page, or thesis with the wrong item type.
+- A missing conference name.
+- A preprint that is now published.
 
-选一个文件夹，插件按 PDF 首页把文件匹配到条目上，确认后再挂载。整本论文集会被识别出来，并切出对应的页码范围。源文件只读，不会被移动或修改。
+The rules only make suggestions. Nothing is written until you select and confirm a suggestion. You can undo a change. Old values that are replaced go to the Extra field.
 
-## 隐私与安全
+### Attach from a folder
 
-- 遇到验证页只标记为“需手动”，交给在自己的浏览器里完成。
-- 不读取浏览器的 cookie 或历史记录。
-- 不删除条目和附件。
-- 联系邮箱和 API key 只保存在本机的 Zotero 偏好设置里；插件自己的日志会对它们打码。
+Choose a folder. The plugin reads the first page of each PDF and matches the file to an item. You confirm, and then it attaches the files. It finds whole proceedings volumes and cuts out the right page range. It only reads the source files. It never moves or changes them.
 
-## 构建并安装
+## Privacy and safety
 
-1. 需要 Zotero 10.0.x，以及 Node.js 20 或更高版本（仅用于构建）。
-2. 构建安装包：
+- When a page shows a bot check, the plugin marks the item "Needs manual download". You finish the check in your own browser.
+- It does not read browser cookies or history.
+- It does not delete items or attachments.
+- Your contact email and API key stay in Zotero's local preferences. The plugin's own logs hide them.
 
-   ```bash
-   node scripts/build.mjs
-   ```
+## Usage
 
-   会生成 `build/fulltext-plus-<version>.xpi`。
-3. 在 Zotero 里打开“工具 → 插件 → 齿轮 → 从文件安装插件…”，选择这个 xpi。之后更新时，直接安装新的 xpi 就会覆盖旧版。
+The plugin adds menus in three places.
 
-建议先在单独的 Zotero profile 和数据目录里试用，再用到主库：
+- **Right-click an item → Fulltext Plus**: Find Full Text (Enhanced), Add Official Version (Add Only), Check Citation Metadata…
+- **Right-click a collection → Fulltext Plus**: Find Full Text for This Collection, Check Citation Metadata in This Collection…, Attach PDFs from a Folder to This Collection…
+  - If the collection has subcollections, each action has a second version: "… and All Subcollections". It covers every nested level. An item that is in several subcollections is processed once. Items and collections in the trash are not included.
+  - The version without "and All Subcollections" only covers items that are directly in the collection.
+- **Tools → Fulltext Plus**: Attach PDFs from a Folder…, Manual Download Queue…, Show Last Find-Full-Text Result, Cancel Running Tasks, Settings…
 
-```bash
-/Applications/Zotero.app/Contents/MacOS/zotero -P <测试 profile> -no-remote -datadir <测试数据目录>
-```
+In Settings → Fulltext Plus you can change:
 
-## 使用
+- which sources are on, and their order;
+- the request rate for each site;
+- timeouts;
+- title match thresholds;
+- the contact email for Unpaywall;
+- the OpenAlex API key;
+- the download folder for manual downloads;
+- the claim mode (automatic or ask).
 
-插件在三个地方提供入口：
+## Known limits and possible behavior
 
-- **条目右键 → Fulltext Plus**：查找全文（增强）、添加官方版本（只新增）、检查引用信息…
-- **分类右键 → Fulltext Plus**：为此分类查找全文、检查此分类的引用信息…、从文件夹挂载 PDF 到此分类…
-  - 只要该分类下有子分类，每项操作都会多出一个“……及所有子分类”的版本，覆盖所有层级的嵌套子分类。同一条目在多个子分类里只会处理一次，回收站里的分类和条目不包括在内。
-  - 不带“及所有子分类”的版本只处理直接放在该分类里的条目。
-- **工具 → Fulltext Plus**：从文件夹挂载 PDF…、手动下载队列…、显示上次查找全文结果、取消正在运行的任务、设置…
+### Find full text
 
-在“设置 → Fulltext Plus”里可以调整：来源的开关和顺序、各站点的访问频率、超时、标题校验阈值、Unpaywall 联系邮箱、OpenAlex API key、手动下载文件夹，以及认领方式（自动或询问）。
+- **Zotero's own sources are not rate-limited.** Zotero sends these requests itself (DOI page, URL field, open-access service, custom resolvers). The plugin's rate settings do not apply to them. After a timeout, the plugin stops waiting, but the request may still finish in the background. The same is true for PDF text extraction and Zotero translators.
+- **Some bot checks are not detected.** The plugin detects bot-check pages by their content. It may miss rare or image-only checks. Then the item shows "Not available" or "not a PDF" instead of "Needs manual download".
+- **The title check can be wrong.** It compares the text on the first page of the PDF. It may report "Title mismatch" or "cannot check" for scanned PDFs, PDFs that start with a cover or copyright page, and very short titles (two or three words). If the file is correct, use "Attach Anyway…".
+- **Attachment URLs:**
+  - The URL field stores the address that the source published. It does not store the address after redirects.
+  - Before saving, the plugin removes tokens and signatures from the query string. If any other parameter is unknown, it removes the whole query string. So a few URLs may be incomplete.
+  - Tokens inside the path (for example `/token/abc/file.pdf`) are not detected.
+  - Official attachments end with `#ftp-official=<source>`. "Add Official Version" uses this mark to find official PDFs that are already attached. Do not remove it.
+- **Zotero's debug output.** Zotero logs full request URLs. This includes the `email=` parameter of Unpaywall requests. The plugin cannot stop this. Remove your email before you share a debug log.
+- **Read-only group libraries.**
+  - If you cannot edit a group library, or the group does not allow file changes, the plugin does not search for its items and does not attach PDFs. The result is "skipped" with the reason. These items do not go to the manual download queue.
+  - When you attach PDFs from a folder, these items show "read-only library" and cannot be selected.
+  - The citation check shows suggestions for libraries you cannot edit, but you cannot apply them.
 
-## 已知限制与潜在行为
+### Manual download
 
-### 查找全文
+- **Download folder and permissions.** Your browser must save files to the folder that the plugin watches (default: `~/Downloads`). On macOS, the first read of this folder may show a permission prompt. If you denied it, allow Zotero in System Settings → Privacy & Security → Files and Folders.
+- **Which files count.** The plugin only uses PDFs downloaded after the item joined the queue (minus 10 minutes). It looks back at most 14 days. You can change this in Settings. For older files, click "Scan Download Folder", or drag the file onto the row.
+- **When it attaches automatically.** If the match is only a DOI or arXiv ID on the first page, the title must also match roughly. Otherwise the row shows "To confirm". This stops a paper that only cites a DOI in its references from being attached to the wrong item.
+- **Files in debug logs.** Debug output uses numbers for files. It does not show file names or paths.
 
-- **Zotero 自带来源不受频率控制**：Zotero 自带的几个来源（DOI 页面、URL 字段、开放获取服务、自定义 resolver）在 Zotero 内部发请求，不受插件的“同时请求数/最小间隔”约束。超时后插件只是不再等它，请求本身可能还会在后台跑完。PDF 文本提取和 Zotero 翻译器同理。
-- **认不出人机验证页**：插件靠页面特征来识别人机验证页，碰到少见或纯图形的验证页可能认不出来。这种情况下，条目会显示为“无可用”或“不是 PDF”，而不是“需手动”。
-- **标题校验可能误判**：标题校验比对的是 PDF 首页文字。以下几种情况可能误判为“标题不符”或“无法校验”：扫描版 PDF、首页是封面或版权页的 PDF、只有两三个词的短标题。确认无误后，可以用“仍然挂载”手动挂上。
-- **附件 URL 的写法**：
-  - 附件的 URL 字段记录的是来源公布的地址，不是重定向后的下载地址。
-  - 写入前会删掉查询串里的令牌和签名类参数；剩下的参数里只要有不认识的，整段查询串都会被去掉，所以少数站点的 URL 可能不完整。
-  - 写在路径里的令牌（如 `/token/abc/file.pdf`）无法识别。
-  - 插件判定为官方版本的附件，URL 末尾会带 `#ftp-official=<来源>`，“添加官方版本”靠它来识别已挂过的官方 PDF。请不要删除这个标记。
-- **Zotero 自己的调试输出**：Zotero 的调试输出会记录完整的请求地址，Unpaywall 请求中的 `email=` 参数也在其中，插件无法拦截。分享调试日志前，请先删掉自己的邮箱。
-- **只读群组库**：对只读群组库里的条目挂载 PDF 会失败，结果显示为“失败”。
+### Citation metadata check
 
-### 手动下载
+- **Suggestions only.** The rules never write anything by themselves. "Missing conference name" and "Preprint is published" only report the problem when there is no evidence. The second one is never selected by default.
+- **Only one of two conflicting changes is written.** If you select two suggestions that conflict (for example, two different item types), only the one with higher confidence is written. The other one shows "skipped (conflict)".
+- **Undo covers metadata only.** Undo reverts metadata changes. It does not remove attachments that the plugin added. Remove them by hand.
 
-- **下载位置和系统权限**：浏览器必须把文件保存到插件监视的文件夹（默认 `~/Downloads`）。macOS 第一次读取该文件夹时可能弹出授权请求；如果曾经拒绝过，需要到“系统设置 → 隐私与安全性 → 文件和文件夹”里允许 Zotero 访问。
-- **哪些文件会被考虑**：只处理在条目进入队列之后（往前放宽 10 分钟）下载的 PDF，最多回溯 14 天（可在设置中修改）。更早的文件需要点“扫描下载文件夹”，或者直接拖到对应行上。
-- **什么时候自动挂载**：自动认领时，如果只靠首页上出现的 DOI 或 arXiv 编号命中，还要求首页标题大致吻合，否则改为“待确认”。这样做是为了避免一篇论文只是在参考文献里引用了某个 DOI，就被挂到那个条目上。
-- **调试日志里的文件**：调试输出里只用编号代表文件，不出现文件名和路径。
+### Attach from a folder
 
-### 引用信息检查
+- **Whole volumes.** The plugin can only detect a proceedings volume if at least one of its papers is already in your library. It finds the table of contents with simple rules.
+- **Page count check.** The plugin checks the page count of each cut-out paper. If the count is wrong, it does not attach the file.
 
-- **只提建议**：规则只给出建议，不会自动写入。“缺会议名”和“预印本已正式发表”在缺少证据时只报告问题，不给出修改值；后者的建议默认不勾选。
-- **冲突时只写入一条**：同时勾选的两条建议互相冲突时（比如目标类型不同），只写入置信度高的那条，另一条会标为“已跳过（冲突）”。
-- **撤销只管元数据**：撤销只针对元数据的修改，插件新增的附件需要手动删除。
+### Versions and compatibility
 
-### 从文件夹挂载
+The plugin installs on Zotero 8.0 to 10.x (`strict_min_version` is `8.0`, `strict_max_version` is `10.*`). Only Zotero 10.0.9 is tested. The other rows come from the official Zotero 7–10 developer notes. They are not tested.
 
-- **整卷识别的前提**：只有当论文集里至少有一篇论文已经在文库中时，才能把这个 PDF 识别为整卷；识别目录页的方法是启发式的。
-- **页数核对**：切出的页面会核对页数，对不上的不会挂载。
+| Zotero version | Status | Notes |
+|---|---|---|
+| 7.x and older | Not supported. It does not install. | There is no plugin menu API. `Zotero.MenuManager` starts in Zotero 8, so the plugin has no menus. Zotero 7 uses Firefox 115, which has no `light-dark()` for the colors. |
+| 8.x, 9.x | Installs. **Not tested.** | Both use Firefox 140, like Zotero 10. The Zotero 9 notes list no developer changes. From the docs, the main features should work, with these differences: |
+| | | • **No undo.** `saveTx({ undoAction })` is new in Zotero 10. Metadata changes are written, but Edit → Undo cannot revert them. |
+| | | • **Collection menu.** Zotero 10 gives `collectionTreeRows` in the menu context. If 8 or 9 does not, the plugin uses `ZoteroPane.getSelectedCollections()` instead. If that also fails, Fulltext Plus does not appear when you right-click a collection. |
+| | | • **Tools → Attach PDFs from a Folder….** `getSelectedLibraryIDs()` is new in Zotero 10. On 8 and 9, the match scope is always My Library, not the selected group library. |
+| | | • **Undo menu label.** `Zotero.ftl.addResourceIds` may not exist. The plugin ignores this error. Startup is not affected. |
+| 10.0.9 | **Tested.** | Everything works as described here. |
+| Later 10.x | Installs. Not tested. | PDF title checks use internal functions of the PDF worker. If they change, PDFs show "cannot check". If the menu API changes, menus may not appear. The plugin logs an error and does not crash. |
+| 11 and later | Disabled. | A new compatible release is needed. |
 
-### 版本与更新
+If you use the plugin on Zotero 8 or 9, please report how it works.
 
-- **只支持 Zotero 10.0.x**：`strict_max_version` 设为 `10.0.*`，所以 Zotero 升级到 10.1 后，插件会被停用，直到发布新的兼容版本。
-- **本地构建不会自动更新**：只有 GitHub Release 构建的版本会自动更新，本地用 `node scripts/build.mjs` 打的包不会。
+### Versions and updates
+- **Local builds do not update automatically.** Only builds from GitHub Releases update automatically. Packages from `node scripts/build.mjs` do not.
 
-## 许可
+## License
 
 [AGPL-3.0-or-later](LICENSE)

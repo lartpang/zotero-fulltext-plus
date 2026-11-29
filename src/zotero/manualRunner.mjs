@@ -9,6 +9,7 @@ import { PREF_PREFIX } from '../core/types.mjs';
 import { redactURL } from './http.mjs';
 import { toSnapshot } from './snapshot.mjs';
 import { openBatchWindow } from './dialogs.mjs';
+import { libraryWriteState } from './libraryState.mjs';
 import { createManualController, createManualQueue, MANUAL_PREF_DEFAULTS, normalizeManualPrefs, scrubPaths } from './manualQueue.mjs';
 import * as textLib from '../core/text.mjs';
 import * as idsLib from '../core/ids.mjs';
@@ -89,6 +90,10 @@ export function getManual() {
       if (!item || item.deleted) return 'missing';
       const types = Zotero.Attachments.FIND_AVAILABLE_FILE_TYPES;
       return types.some((t) => item.numFileAttachmentsWithContentType(t) > 0) ? 'has-pdf' : null;
+    },
+    // 'ok' | 'read-only' | 'files-read-only': entries of libraries that do not accept files stop waiting (manualQueue.mjs)
+    writeState(entry) {
+      return libraryWriteState(entry.libraryID, Zotero);
     },
     async attach(entry, path) {
       const item = liveItem(entry);

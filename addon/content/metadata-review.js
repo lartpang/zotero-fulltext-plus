@@ -39,6 +39,7 @@ var FTPReview = {
 			'fulltext-plus-review-diff-type', 'fulltext-plus-review-diff-extra', 'fulltext-plus-review-report-only',
 			'fulltext-plus-review-evidence', 'fulltext-plus-review-no-diff',
 			'fulltext-plus-review-state-partial', 'fulltext-plus-review-state-skipped',
+			'fulltext-plus-review-read-only-library', 'fulltext-plus-review-read-only-tag',
 		]);
 		let values = await document.l10n.formatValues(ids.map(id => ({ id })));
 		ids.forEach((id, i) => {
@@ -53,7 +54,7 @@ var FTPReview = {
 
 		document.getElementById('ftp-select-defaults').addEventListener('click', () => {
 			this.checked = new Set(this.suggestions
-				.filter(s => s.defaultChecked && s.actionable !== false && !this.applied.has(s.id)).map(s => s.id));
+				.filter(s => s.defaultChecked && this.canApply(s) && !this.applied.has(s.id)).map(s => s.id));
 			this.render();
 		});
 		document.getElementById('ftp-select-none').addEventListener('click', () => {
@@ -74,10 +75,15 @@ var FTPReview = {
 		this.suggestions = result.suggestions;
 		this.resultReady = true;
 		for (let sg of this.suggestions) {
-			if (sg.defaultChecked && sg.actionable !== false) this.checked.add(sg.id);
+			if (sg.defaultChecked && this.canApply(sg)) this.checked.add(sg.id);
 		}
 		this.selectedID = this.suggestions.length ? this.suggestions[0].id : null;
 		this.render();
+	},
+
+	/** A suggestion can be applied when it has an automatic fix and its item's library is not read-only. */
+	canApply(sg) {
+		return sg.actionable !== false && !sg.readOnly;
 	},
 
 	destroy() {
@@ -125,7 +131,8 @@ var FTPReview = {
 		let box = this.el('input');
 		box.type = 'checkbox';
 		box.checked = this.checked.has(sg.id) || done;
-		box.disabled = done || sg.actionable === false || this.busy;
+		box.disabled = done || !this.canApply(sg) || this.busy;
+		box.checked = box.checked && !sg.readOnly;
 		box.addEventListener('click', (ev) => {
 			ev.stopPropagation();
 			if (box.checked) this.checked.add(sg.id);
@@ -150,6 +157,12 @@ var FTPReview = {
 			summary.title = out.tips.join('\n') || sg.summary;
 		}
 		else if (done) summary.textContent = '\u2713 ' + sg.summary;
+		else if (sg.readOnly) {
+			// the item's library is read-only: shown without a tick box, the hover text names the reason
+			summary.textContent = sg.summary + ' (' + this.str['fulltext-plus-review-read-only-tag'] + ')';
+			summary.className = 'ftp-muted';
+			summary.title = this.str['fulltext-plus-review-read-only-library'];
+		}
 		tr.appendChild(summary);
 		tr.appendChild(this.el('td', Math.round(sg.confidence * 100) + '%', 'ftp-num'));
 		tr.addEventListener('click', () => {
@@ -160,7 +173,7 @@ var FTPReview = {
 	},
 
 	updateSummary() {
-		let actionable = this.suggestions.filter(s => s.actionable !== false).length;
+		let actionable = this.suggestions.filter(s => this.canApply(s)).length;
 		let selected = [...this.checked].filter(id => !this.applied.has(id)).length;
 		document.getElementById('ftp-summary').hidden = !this.resultReady;
 		document.l10n.setAttributes(document.getElementById('ftp-summary'), 'fulltext-plus-review-summary', {
@@ -176,7 +189,10 @@ var FTPReview = {
 		if (!sg) return;
 		box.appendChild(this.el('h3', sg.summary));
 		box.appendChild(this.el('div', sg.message));
-		if (sg.actionable === false) {
+		if (sg.readOnly) {
+			box.appendChild(this.el('div', this.str['fulltext-plus-review-read-only-library'], 'ftp-state-skipped'));
+		}
+		else if (sg.actionable === false) {
 			box.appendChild(this.el('div', this.str['fulltext-plus-review-report-only'], 'ftp-muted'));
 		}
 		let out = this.outcome.get(sg.id);
@@ -255,6 +271,15 @@ var FTPReview = {
 		return tips;
 	},
 
+	async l10nText(id, args) {
+		try {
+			return (await document.l10n.formatValue(id, args)) || id;
+		}
+		catch (e) {
+			return id;
+		}
+	},
+
 	async apply() {
 		let ids = [...this.checked].filter(id => !this.applied.has(id));
 		if (!ids.length || this.busy) return;
@@ -297,7 +322,8 @@ var FTPReview = {
 		out.appendChild(head);
 		for (let r of results) {
 			let detail = [...(r.skipped || [])];
-			if (r.message) detail.push(r.message);
+			if (r.messageId) detail.push(await this.l10nText(r.messageId, r.messageArgs));
+			else if (r.message) detail.push(r.message);
 			if (r.ok && !detail.length) continue;
 			let line = this.el('div', r.label + (detail.length ? ' \u2014 ' + detail.join('; ') : ''), r.ok ? 'ftp-result-ok' : 'ftp-result-bad');
 			out.appendChild(line);

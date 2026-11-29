@@ -25,6 +25,7 @@ var FTPManual = {
 		attached: 'fulltext-plus-manual-status-attached',
 		pending: 'fulltext-plus-manual-status-pending',
 		skipped: 'fulltext-plus-manual-status-skipped',
+		'read-only': 'fulltext-plus-manual-status-read-only',
 	},
 
 	async init(manual, options = {}) {
@@ -224,6 +225,10 @@ var FTPManual = {
 				? this.button('fulltext-plus-manual-skip', undefined, () => this.manual.setStatus(e.key, 'skipped'))
 				: this.button('fulltext-plus-manual-restore', undefined, () => this.manual.setStatus(e.key, 'waiting')));
 		}
+		else if (e.status === 'read-only') {
+			// the library does not accept files: nothing to wait for, the row can only be removed
+			actions.appendChild(this.button('fulltext-plus-manual-remove', undefined, () => this.manual.remove(e.key)));
+		}
 		else if (e.status === 'pending' && e.pending) {
 			let box = this.el('div', undefined, 'ftp-manual-pending');
 			let file = this.el('div', e.pending.fileName, 'ftp-muted');
@@ -271,7 +276,7 @@ var FTPManual = {
 		let h = this.el('h3');
 		document.l10n.setAttributes(h, 'fulltext-plus-manual-unclaimed-title');
 		box.appendChild(h);
-		let targets = this.state.entries.filter(e => e.status !== 'attached');
+		let targets = this.state.entries.filter(e => e.status !== 'attached' && e.status !== 'read-only');
 		for (let u of list) {
 			let line = this.el('div', undefined, 'ftp-manual-unclaimed-row');
 			let name = this.el('span', u.fileName, 'ftp-url');
@@ -331,7 +336,11 @@ var FTPManual = {
 			if (!Services.prompt.confirm(window, title, text)) return;
 			res = await this.manual.attachFile(key, path, { force: true });
 		}
-		if (!res.ok) {
+		if (!res.ok && res.messageId) {
+			// e.g. the item's library is read-only: the controller names the reason as a Fluent message
+			this.showMessage(res.messageId, res.messageArgs);
+		}
+		else if (!res.ok) {
 			this.showMessage(res.notPdf ? 'fulltext-plus-manual-not-pdf' : 'fulltext-plus-manual-error', { error: res.message || '' });
 		}
 	},

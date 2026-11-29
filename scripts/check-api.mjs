@@ -3,7 +3,8 @@
 //   1. every `Zotero.<path>` / `ZoteroPane.<path>` access in src/zotero/**, addon/**, test/zotero/** (comments
 //      ignored) must be covered by an `allowed` entry (prefix match on the dotted path);
 //      test/zotero/** may additionally use `testOnly` entries;
-//   2. method calls on conventionally named item/collection variables must be listed in `itemMethods`;
+//   2. method calls on conventionally named item/collection variables must be listed in `itemMethods`; so must every
+//      member accessed on a variable named `library` (`library.editable`, ...; entries named `library.<member>`);
 //   3. platform APIs (IOUtils., PathUtils., FileUtils., Services., ChromeUtils., Cc[, Components.classes and the
 //      .mozGetDataAt/.mozFullPath/.mozItemCount/.mozSetDataAt accessors) in the same files must be covered by the
 //      `platform` list (prefix match). Entries in `platformPending` are let through with a warning until the
@@ -21,6 +22,9 @@ const DEFAULT_ROOT = resolve(SCRIPT_DIR, '..');
 const API_SCAN_EXT = new Set(['.js', '.mjs', '.xhtml', '.xml']);
 const FORBIDDEN_SCAN_EXT = new Set(['.js', '.mjs', '.xhtml', '.xml', '.json', '.css', '.ftl', '.svg', '.html', '.txt']);
 const ITEM_VARS = ['item', 'zItem', 'it', 'att', 'attachment', 'parent', 'live', 'collection'];
+// A Zotero.Library is read through accessors (library.editable, ...), so every `library.<member>` access, call or not,
+// must be listed in `itemMethods` under a `library.` name.
+const LIBRARY_VAR = 'library';
 
 function extOf(p) {
   const i = p.lastIndexOf('.');
@@ -62,10 +66,14 @@ export function loadAllowlist(path = join(SCRIPT_DIR, 'api-allowlist.json')) {
 function buildMatchers(allow) {
   const dotted = (list) => list.map((e) => e.api.replace(/^new\s+/, '')).filter((a) => /^(Zotero|ZoteroPane)\./.test(a));
   const itemMethodNames = (list) => list.map((e) => e.api.split('.')[1]).filter(Boolean);
+  const isLibraryEntry = (e) => e.api.startsWith(LIBRARY_VAR + '.');
   return {
     allowed: new Set(dotted(allow.allowed)),
     testAllowed: new Set(dotted(allow.testOnly || [])),
-    itemMethods: new Set(itemMethodNames(allow.itemMethods || [])),
+    // `item.*` / `collection.*` ... entries: method names accepted on the conventional item variables
+    itemMethods: new Set(itemMethodNames((allow.itemMethods || []).filter((e) => !isLibraryEntry(e)))),
+    // `library.*` entries: members (accessors or methods) accepted on a variable named `library`
+    libraryMembers: new Set(itemMethodNames((allow.itemMethods || []).filter(isLibraryEntry))),
     testItemMethods: new Set(itemMethodNames((allow.testOnly || []).filter((e) => /^item\./.test(e.api)))),
     platform: new Set((allow.platform || []).map((e) => (typeof e === 'string' ? e : e.api))),
     platformPending: new Set((allow.platformPending || []).map((e) => (typeof e === 'string' ? e : e.api))),
@@ -147,6 +155,11 @@ export function checkApiDetailed({ root = DEFAULT_ROOT, allowlist } = {}) {
         if (m.itemMethods.has(name)) continue;
         if (isTestZotero && m.testItemMethods.has(name)) continue;
         violations.push({ file: rel, line: lineOf(code, hit.index), message: `item/collection method not in allowlist: ${hit[1]}.${name}()` });
+      }
+      const libraryRe = new RegExp(`(?<![\\w$.])${LIBRARY_VAR}\\.([A-Za-z_$][\\w$]*)`, 'g');
+      while ((hit = libraryRe.exec(code))) {
+        if (m.libraryMembers.has(hit[1])) continue;
+        violations.push({ file: rel, line: lineOf(code, hit.index), message: `library member not in allowlist: ${LIBRARY_VAR}.${hit[1]}` });
       }
     }
   }

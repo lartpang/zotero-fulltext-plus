@@ -46,6 +46,7 @@ var FTPFolder = {
 			...Object.values(this.STATUS_IDS), ...Object.values(this.METHOD_IDS),
 			'fulltext-plus-folder-no-item', 'fulltext-plus-folder-pages-to',
 			'fulltext-plus-status-success', 'fulltext-plus-status-failed',
+			'fulltext-plus-folder-read-only-tag',
 		];
 		let values = await document.l10n.formatValues(ids.map(id => ({ id })));
 		ids.forEach((id, i) => {
@@ -119,9 +120,15 @@ var FTPFolder = {
 		return entry;
 	},
 
+	/** The item's library does not accept new files (read-only group, or files locked): never ticked, never attached. */
+	isReadOnly(key) {
+		let item = key ? this.itemByKey.get(key) : null;
+		return !!(item && item.readOnly);
+	},
+
 	setDefaultChecked(e) {
-		e.checked = e.status === 'matched' && !!e.itemKey;
-		for (let s of e.segments) s.checked = true;
+		e.checked = e.status === 'matched' && !!e.itemKey && !this.isReadOnly(e.itemKey);
+		for (let s of e.segments) s.checked = !this.isReadOnly(s.itemKey);
 	},
 
 	el(tag, text, cls) {
@@ -136,6 +143,7 @@ var FTPFolder = {
 		select.disabled = disabled;
 		let seen = new Set();
 		let add = (key, label) => {
+			if (this.isReadOnly(key)) label += ' • ' + this.str['fulltext-plus-folder-read-only-tag'];
 			let o = this.el('option', label);
 			o.value = key;
 			o.selected = key === currentKey;
@@ -176,8 +184,9 @@ var FTPFolder = {
 		if (e.status !== 'volume') {
 			let box = this.el('input');
 			box.type = 'checkbox';
-			box.checked = e.checked || e.done;
-			box.disabled = e.done || !e.itemKey || this.busy;
+			let readOnly = this.isReadOnly(e.itemKey);
+			box.checked = (e.checked && !readOnly) || e.done;
+			box.disabled = e.done || !e.itemKey || readOnly || this.busy;
 			box.addEventListener('click', () => {
 				e.checked = box.checked;
 				this.updateSummary();
@@ -202,8 +211,8 @@ var FTPFolder = {
 			let preferred = [e.itemKey, ...e.alternatives.map(a => a.itemKey)];
 			tdItem.appendChild(this.itemSelect(e.itemKey, preferred, (key) => {
 				e.itemKey = key;
-				e.checked = !!key && e.status === 'matched';
-				this.updateSummary();
+				e.checked = !!key && e.status === 'matched' && !this.isReadOnly(key);
+				this.render();
 			}, e.done));
 		}
 		tr.appendChild(tdItem);
@@ -224,7 +233,12 @@ var FTPFolder = {
 		}
 		let status = fallbackStatus || entry.status;
 		st.textContent = this.str[this.STATUS_IDS[status]] || status;
-		if (status === 'matched') st.classList.add('ftp-st-success');
+		if (this.isReadOnly(entry.itemKey)) {
+			// matched to an item of a read-only library: flagged, not selectable
+			st.textContent += ' · ' + this.str['fulltext-plus-folder-read-only-tag'];
+			st.classList.add('ftp-st-needs-manual');
+		}
+		else if (status === 'matched') st.classList.add('ftp-st-success');
 		else if (status === 'ambiguous' || status === 'item-has-pdf') st.classList.add('ftp-st-needs-manual');
 		else if (status === 'unmatched') st.classList.add('ftp-st-none');
 		return st;
@@ -235,8 +249,9 @@ var FTPFolder = {
 		let tdCheck = this.el('td', undefined, 'ftp-check');
 		let box = this.el('input');
 		box.type = 'checkbox';
-		box.checked = seg.checked || seg.done;
-		box.disabled = seg.done || !seg.itemKey || this.busy;
+		let readOnly = this.isReadOnly(seg.itemKey);
+		box.checked = (seg.checked && !readOnly) || seg.done;
+		box.disabled = seg.done || !seg.itemKey || readOnly || this.busy;
 		box.addEventListener('click', () => {
 			seg.checked = box.checked;
 			this.updateSummary();
@@ -249,7 +264,8 @@ var FTPFolder = {
 		let tdItem = this.el('td');
 		tdItem.appendChild(this.itemSelect(seg.itemKey, [seg.itemKey], (key) => {
 			seg.itemKey = key;
-			this.updateSummary();
+			if (this.isReadOnly(key)) seg.checked = false;
+			this.render();
 		}, seg.done));
 		tdItem.appendChild(document.createTextNode(' '));
 		let mkPage = (value, onChange) => {
@@ -278,11 +294,11 @@ var FTPFolder = {
 	selections() {
 		let out = [];
 		for (let e of this.model) {
-			if (e.status !== 'volume' && e.checked && e.itemKey && !e.done) {
+			if (e.status !== 'volume' && e.checked && e.itemKey && !e.done && !this.isReadOnly(e.itemKey)) {
 				out.push({ ref: e, path: e.path, itemKey: e.itemKey, kind: 'file' });
 			}
 			for (let s of e.segments) {
-				if (s.checked && s.itemKey && !s.done && s.end >= s.start) {
+				if (s.checked && s.itemKey && !s.done && s.end >= s.start && !this.isReadOnly(s.itemKey)) {
 					out.push({ ref: s, path: e.path, itemKey: s.itemKey, kind: 'slice', startIndex: s.start - 1, endIndex: s.end - 1 });
 				}
 			}

@@ -160,6 +160,8 @@ fulltext-plus-review-diff-extra = Extra (appended)
 fulltext-plus-review-evidence = Evidence
 fulltext-plus-review-state-partial = partly applied
 fulltext-plus-review-state-skipped = skipped (conflict)
+fulltext-plus-review-read-only-library = Read-only group library: the citation metadata cannot be changed.
+fulltext-plus-review-read-only-tag = read-only library
 fulltext-plus-review-conflict-tip = Not applied: { $field } was kept as "{ $keptValue }" from the suggestion "{ $kept }" instead of "{ $droppedValue }".
 fulltext-plus-review-conflict-tip-invalid = Not applied: { $field } does not exist on the resulting item type, so "{ $droppedValue }" was not written.
 fulltext-plus-review-result = Applied to { $ok } items; { $failed } items skipped or failed. Use Undo in Zotero to revert a change.
@@ -181,6 +183,7 @@ fulltext-plus-folder-select-none = Clear Selection
 fulltext-plus-folder-attach = Attach Selected
 fulltext-plus-folder-close = Close
 fulltext-plus-folder-no-item = (no item)
+fulltext-plus-folder-read-only-tag = read-only library
 fulltext-plus-folder-pages-to = to
 fulltext-plus-folder-volume-pages = Proceedings volume, { $pages } pages: one entry per paper
 fulltext-plus-fstatus-matched = Matched
@@ -269,6 +272,10 @@ fulltext-plus-core-status-cancelled = Cancelled.
 fulltext-plus-core-skip-not-regular = Not a regular item; skipped.
 fulltext-plus-core-skip-has-official = An official version is already attached.
 fulltext-plus-core-skip-has-pdf = The item already has a PDF.
+fulltext-plus-core-skip-read-only-library = { $state ->
+        [files-read-only] This group library does not allow adding or changing files, so no PDF can be attached.
+       *[read-only] Read-only group library: you do not have permission to change this group library, so no PDF can be attached.
+    }
 fulltext-plus-core-pdf-too-small = The file is too small to be a valid PDF.
 fulltext-plus-core-not-pdf = Not a PDF (content type: { $contentType }).
 fulltext-plus-core-imported-unverified = Attached without validation because PDF validation is unavailable.
@@ -316,6 +323,8 @@ fulltext-plus-manual-status-waiting = Waiting
 fulltext-plus-manual-status-attached = Attached
 fulltext-plus-manual-status-pending = To confirm
 fulltext-plus-manual-status-skipped = Skipped
+fulltext-plus-manual-status-read-only = Read-only library
+fulltext-plus-manual-remove = Remove
 fulltext-plus-manual-open = Open
 fulltext-plus-manual-skip = Mark as Done / Skip
 fulltext-plus-manual-restore = Put Back

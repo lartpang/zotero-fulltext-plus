@@ -51,6 +51,7 @@ export const ERROR_CODE = Object.freeze({
   CHALLENGE: 'challenge',
   TOO_LARGE: 'too-large',
   VALIDATION_UNAVAILABLE: 'validation-unavailable',
+  READ_ONLY_LIBRARY: 'read-only-library', // the item's library does not allow adding files (thrown by the importer)
   INTERNAL: 'internal',
 });
 
@@ -104,6 +105,7 @@ export const MESSAGE_ID = Object.freeze({
   SKIP_NOT_REGULAR: 'fulltext-plus-core-skip-not-regular',
   SKIP_HAS_OFFICIAL: 'fulltext-plus-core-skip-has-official',
   SKIP_HAS_PDF: 'fulltext-plus-core-skip-has-pdf',
+  SKIP_READ_ONLY_LIBRARY: 'fulltext-plus-core-skip-read-only-library', // args: { state: 'read-only' | 'files-read-only' }
   PDF_TOO_SMALL: 'fulltext-plus-core-pdf-too-small',
   NOT_PDF: 'fulltext-plus-core-not-pdf',                 // args: { contentType }
   IMPORTED_UNVERIFIED: 'fulltext-plus-core-imported-unverified',
