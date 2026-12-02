@@ -83,6 +83,23 @@ Fulltext Plus 是一个 Zotero 插件（Zotero 10 上已测试，Zotero 8、9 �
 
 在“设置 → Fulltext Plus”里可以调整：来源的开关和顺序、各站点的访问频率、超时、标题校验阈值、Unpaywall 联系邮箱、OpenAlex API key、引用信息检查的联网方式（先询问、联网检查、仅离线检查）、手动下载文件夹，以及认领方式（自动或询问）。
 
+## 供其他插件调用
+
+Fulltext Plus 运行时，其他插件可以通过 `Zotero.FulltextPlus`（API 版本 1）发起全文查找。Cite Check 的“获取全文”就是这样调用的。
+
+```js
+const ftp = Zotero.FulltextPlus;
+if (ftp && ftp.apiVersion >= 1) {
+  const { results, counts } = await ftp.findFulltext(items, { showWindow: true, onProgress: ({ done, total }) => {} });
+  // results: [{ itemKey, itemID, status, attachmentID, source, host, message }]
+}
+```
+
+- 效果与对这些条目执行“查找全文”相同：只处理缺全文的条目，沿用你设置的来源、限速和超时，附加前核对标题，失败的进入手动下载队列。
+- `showWindow: false` 不打开批次窗口，由调用方自己显示进度。
+- 不替换、不删除任何东西。
+- 状态取值：`success`、`none`、`timeout`、`needs-manual`、`mismatch`、`failed`、`skipped`、`cancelled`。
+
 ## 已知限制与潜在行为
 
 ### 查找全文

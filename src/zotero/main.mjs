@@ -6,12 +6,15 @@ import { registerMenus, unregisterMenus, PREFS_PANE_ID } from './menus.mjs';
 import { closeAllWindows } from './dialogs.mjs';
 import { disposeManual } from './manualRunner.mjs';
 import { migrateNetworkMode } from './prefs.mjs';
+import { createPublicAPI } from './api.mjs';
 
 const FTL_FILE = 'fulltext-plus.ftl';
 const PLUGIN_ID = 'fulltext-plus@fulltext-plus.local';
 
 let menuIDs = [];
 let prefsPaneID = null;
+/** Zotero.FulltextPlus: the API other plugins call (api.mjs). */
+let publicAPI = null;
 
 export const FulltextPlus = {
   async startup({ id, version, rootURI, buildId, clock }) {
@@ -52,10 +55,18 @@ export const FulltextPlus = {
     } catch (e) {
       logError(e);
     }
+    try {
+      publicAPI = createPublicAPI({ version });
+      Zotero.FulltextPlus = publicAPI;
+    } catch (e) {
+      logError(e);
+    }
     log('started ' + version + ' (build ' + buildId + ')');
   },
 
   async shutdown() {
+    if (publicAPI && Zotero.FulltextPlus === publicAPI) delete Zotero.FulltextPlus;
+    publicAPI = null;
     // Stop everything that is still running; completed work stays as is
     try { batches.cancelAll(); } catch (e) { logError(e); }
     try { closeAllWindows(); } catch (e) { logError(e); }

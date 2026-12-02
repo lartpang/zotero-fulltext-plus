@@ -258,6 +258,11 @@
       "api": "Zotero.DragDrop.getDataFromDataTransfer",
       "src": "app:chrome/content/zotero/xpcom/zotero.js:2530",
       "note": "file drops; includes the macOS percent-escape path fix (:2565-2574) and skips folders"
+    },
+    {
+      "api": "Zotero.FulltextPlus",
+      "src": "plugin:src/zotero/api.mjs",
+      "note": "this plugin's own public API for other plugins (Cite Check): set at startup, deleted at shutdown; not a Zotero API"
     }
   ],
   "itemMethods": [

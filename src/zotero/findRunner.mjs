@@ -53,9 +53,12 @@ function stripBytes(accepted) {
 
 /**
  * @param {any[]} zItems Zotero.Item objects (non-regular items are ignored)
- * @param {{ mode?: 'missing-only'|'replace-with-official' }} [opts]
+ * @param {{ mode?: 'missing-only'|'replace-with-official', showWindow?: boolean }} [opts]
+ *   showWindow false: no batch window (another plugin shows its own progress; see api.mjs); the batch, the manual
+ *   download queue and the toast at the end work as usual.
+ * @returns the batch; `batch.finished` resolves when the first run is over.
  */
-export async function runFind(zItems, { mode = 'missing-only' } = {}) {
+export async function runFind(zItems, { mode = 'missing-only', showWindow = true } = {}) {
   const regular = (zItems || []).filter((it) => it && it.isRegularItem());
   if (!regular.length) return null;
 
@@ -297,7 +300,7 @@ export async function runFind(zItems, { mode = 'missing-only' } = {}) {
     });
   }
 
-  openBatchWindow(io);
-  execute([...snaps.keys()]).then(() => announceDone());
+  if (showWindow) openBatchWindow(io);
+  batch.finished = execute([...snaps.keys()]).then(() => announceDone());
   return batch;
 }

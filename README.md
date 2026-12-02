@@ -102,6 +102,23 @@ In Settings → Fulltext Plus you can change:
 - the download folder for manual downloads;
 - the claim mode (automatic or ask).
 
+## For other plugins
+
+While Fulltext Plus runs, other plugins can start a full-text search through `Zotero.FulltextPlus` (API version 1). Cite Check uses it for "Get Full Text".
+
+```js
+const ftp = Zotero.FulltextPlus;
+if (ftp && ftp.apiVersion >= 1) {
+  const { results, counts } = await ftp.findFulltext(items, { showWindow: true, onProgress: ({ done, total }) => {} });
+  // results: [{ itemKey, itemID, status, attachmentID, source, host, message }]
+}
+```
+
+- It runs like "Find Full Text" on these items: missing-only, with your sources, limits and timeouts, and the title check. Failures go to the manual-download queue.
+- `showWindow: false` hides the batch window. The calling plugin then shows its own progress.
+- Nothing is replaced or deleted.
+- Statuses: `success`, `none`, `timeout`, `needs-manual`, `mismatch`, `failed`, `skipped`, `cancelled`.
+
 ## Known limits and possible behavior
 
 ### Find full text
