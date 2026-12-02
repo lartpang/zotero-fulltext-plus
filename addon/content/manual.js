@@ -141,9 +141,16 @@ var FTPManual = {
 
 		this.renderWatch(s);
 
-		let tbody = document.getElementById('ftp-manual-rows');
-		tbody.replaceChildren();
-		for (let e of s.entries) tbody.appendChild(this.row(e));
+		// Every polling round (default 2 s) sends a new state even when nothing changed. Rebuilding the rows then
+		// blanks every Fluent-labelled button until it is translated again (the view flickers) and resets open
+		// <select>s, so the table and the unclaimed list are only rebuilt when what they show has changed.
+		let rowsSig = JSON.stringify(s.entries);
+		if (rowsSig !== this.rowsSig) {
+			this.rowsSig = rowsSig;
+			let tbody = document.getElementById('ftp-manual-rows');
+			tbody.replaceChildren();
+			for (let e of s.entries) tbody.appendChild(this.row(e));
+		}
 		document.getElementById('ftp-manual-empty').hidden = s.entries.length > 0;
 		this.renderUnclaimed();
 	},
@@ -269,14 +276,21 @@ var FTPManual = {
 
 	renderUnclaimed() {
 		let box = document.getElementById('ftp-manual-unclaimed');
-		box.replaceChildren();
 		let list = this.state.unclaimed;
+		let targets = this.state.entries.filter(e => e.status !== 'attached' && e.status !== 'read-only');
+		let sig = JSON.stringify([list, targets.map(t => [t.key, t.title])]);
+		if (sig === this.unclaimedSig) return;
+		this.unclaimedSig = sig;
+		// keep the item already chosen for a file when the list has to be rebuilt
+		let chosen = new Map();
+		for (let [path, sel] of this.unclaimedSelects || []) chosen.set(path, sel.value);
+		this.unclaimedSelects = new Map();
+		box.replaceChildren();
 		box.hidden = !list.length;
 		if (!list.length) return;
 		let h = this.el('h3');
 		document.l10n.setAttributes(h, 'fulltext-plus-manual-unclaimed-title');
 		box.appendChild(h);
-		let targets = this.state.entries.filter(e => e.status !== 'attached' && e.status !== 'read-only');
 		for (let u of list) {
 			let line = this.el('div', undefined, 'ftp-manual-unclaimed-row');
 			let name = this.el('span', u.fileName, 'ftp-url');
@@ -292,6 +306,8 @@ var FTPManual = {
 				o.value = t.key;
 				select.appendChild(o);
 			}
+			this.unclaimedSelects.set(u.path, select);
+			if (chosen.has(u.path) && targets.some(t => t.key === chosen.get(u.path))) select.value = chosen.get(u.path);
 			line.appendChild(select);
 			let assign = this.button('fulltext-plus-manual-assign', undefined, () => this.attach(select.value, u.path));
 			assign.disabled = !targets.length;
