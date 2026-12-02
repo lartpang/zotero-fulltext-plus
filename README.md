@@ -5,6 +5,10 @@
 <h1 align="center">Fulltext Plus</h1>
 
 <p align="center">
+  <a href="https://zotero-chinese.com/plugins/"><img src="https://zotero-chinese.com/badges/listed.svg" alt="Zotero 中文社区 · 已收录"></a>
+</p>
+
+<p align="center">
   English · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
